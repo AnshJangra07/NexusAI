@@ -1,6 +1,6 @@
 from backend.app.database.models.document import (
-    DocumentChunkRecord,
-    DocumentRecord,
+   DocumentChunkRecord,
+   DocumentRecord,
 )
 
 

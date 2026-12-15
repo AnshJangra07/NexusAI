@@ -8,7 +8,7 @@ from typing import Literal
 
 class Settings(BaseSettings):
    model_config = SettingsConfigDict(
-      env_file=Path(__file__).resolve().parents[2] / ".env",
+      env_file=Path(__file__).resolve().parents[3] / ".env",
       env_file_encoding="utf-8",
       case_sensitive=False,
       extra="ignore",
@@ -89,6 +89,63 @@ class Settings(BaseSettings):
 
    # Optional API key for a remote Qdrant server.
    qdrant_api_key: str | None = None
+
+   
+   # ========================================================
+
+   # MySQL connection configuration.
+   database_url: SecretStr | None = None
+   database_echo: bool = False
+   database_pool_size: int = Field(default=10,ge=1,le=100,)
+   database_max_overflow: int = Field(default=20,ge=0,le=200,)
+   database_pool_recycle_seconds: int = Field(default=1800,ge=60,)
+
+   # ========================================================
+   # LLM provider configuration
+   llm_provider: Literal[
+      "openai",
+      "gemini",
+      "huggingface",
+      "groq",
+   ] = "groq"
+
+   # OpenAI LLM configuration
+   openai_llm_model: str = "gpt-5.4-mini"
+   openai_llm_timeout_seconds: float = Field(default=60.0,ge=1.0,le=300.0,)
+   openai_llm_max_retries: int = Field(default=3,ge=0,le=10,)
+   openai_llm_max_output_tokens: int = Field(default=1200,ge=64,le=20_000,)
+   openai_llm_reasoning_effort: Literal["none","low","medium","high"] = "low"
+
+   # Google Gemini LLM configuration
+   gemini_api_key: SecretStr | None = None
+   gemini_llm_model: str = "gemini-2.5-flash"
+   gemini_llm_timeout_seconds: float = Field(default=60.0,ge=1.0,le=600.0,)
+   gemini_llm_max_retries: int = Field(default=3,ge=0,le=10,)
+   gemini_llm_initial_retry_delay_seconds: float = Field(default=1.0,ge=0.1,le=60.0,)
+   gemini_llm_max_retry_delay_seconds: float = Field(default=30.0,ge=1.0,le=300.0,)
+   gemini_llm_max_output_tokens: int = Field(default=1200,ge=64,le=65_536,)
+   gemini_llm_temperature: float = Field(default=0.2,ge=0.0,le=2.0,)
+   gemini_llm_thinking_budget: int = Field(default=0,ge=-1,)
+
+   # Hugging Face LLM configuration
+   hf_api_key: SecretStr | None = None
+   hf_llm_model: str = "Qwen/Qwen3.5-9B"
+   hf_llm_timeout_seconds: float = Field(default=60.0,ge=1.0,le=600.0,)
+   hf_llm_max_retries: int = Field(default=3,ge=0,le=10,)
+   hf_llm_initial_retry_delay_seconds: float = Field(default=1.0,ge=0.1,le=60.0,)
+   hf_llm_max_retry_delay_seconds: float = Field(default=30.0,ge=1.0,le=300.0,)
+   hf_llm_max_output_tokens: int = Field(default=1200,ge=64,le=65_536,)
+   hf_llm_temperature: float = Field(default=0.2,ge=0.0,le=2.0,)
+
+   # Groq LLM configuration
+   groq_api_key: SecretStr | None = None
+   groq_llm_model: str = "llama-3.3-70b-versatile"
+   groq_llm_timeout_seconds: float = Field(default=60.0,ge=1.0,le=600.0,)
+   groq_llm_max_retries: int = Field(default=3,ge=0,le=10,)
+   groq_llm_initial_retry_delay_seconds: float = Field(default=1.0,ge=0.1,le=60.0,)
+   groq_llm_max_retry_delay_seconds: float = Field(default=30.0,ge=1.0,le=300.0,)
+   groq_llm_max_output_tokens: int = Field(default=1200,ge=64,le=65_536,)
+   groq_llm_temperature: float = Field(default=0.2,ge=0.0,le=2.0,)
 
 
 
