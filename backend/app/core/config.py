@@ -3,6 +3,7 @@ from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
 
 
 class Settings(BaseSettings):
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
    chunk_size: int = Field(default=1000, ge=100, le=5000)
    chunk_overlap: int = Field(default=200, ge=0, le=1000)
 
+   # ========================================================
    embedding_model_name: str = "BAAI/bge-m3"
    embedding_device: str = "cpu"
    embedding_batch_size: int = Field(default=32, ge=1, le=512)
@@ -29,6 +31,13 @@ class Settings(BaseSettings):
    hf_token: SecretStr | None = None
    embedding_provider: str = "huggingface"
 
+   # ========================================================
+   ocr_language: str = "eng"
+   ocr_dpi: int = Field(default=200, ge=100, le=600)
+   ocr_timeout_seconds: float = Field(default=60, ge=1, le=600)
+   tesseract_cmd: str | None = None
+
+   # ========================================================
    # ---------------Settings for openAI embdeddings generation-------------
 
    # OpenAI authentication and model.
@@ -51,6 +60,35 @@ class Settings(BaseSettings):
    openai_embedding_batch_delay: float = Field(default=0.25,ge=0,le=60,)
    openai_timeout_seconds: float = Field(default=60.0,ge=1,le=600,)
 
+   # ========================================================
+
+   # Select which vector database provider the application uses.
+
+   vector_store_provider: Literal["chroma", "qdrant"] = "chroma"
+
+   # Local directory where persistent Chroma data is stored.
+   chroma_persist_directory: str = "./data/chroma"
+
+   # Database created inside every organization-specific Chroma tenant.
+   chroma_database_name: str = "rag_app"
+
+   # Default number of relevant chunks returned during retrieval.
+   retrieval_top_k: int = Field(
+      default=5,
+      ge=1,
+      le=50,
+   )
+
+   # Qdrant configuration
+
+   # Local persistent storage (used when qdrant_url is not configured).
+   qdrant_path: str = "./data/qdrant"
+
+   # Remote Qdrant server. Leave None for local mode.
+   qdrant_url: str | None = None
+
+   # Optional API key for a remote Qdrant server.
+   qdrant_api_key: str | None = None
 
 
 

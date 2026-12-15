@@ -45,6 +45,14 @@ class TextDocumentLoader(BaseDocumentLoader):
             source,
             source.suffix.lower().lstrip("."),
         )
+        for document in documents:
+            document.metadata.update(
+                {
+                    "source_type": "text_file",
+                    "extraction_method": "langchain_textloader",
+                }
+            )
+
         logger.info(
             "text_loading_completed",
             filename=source.name,

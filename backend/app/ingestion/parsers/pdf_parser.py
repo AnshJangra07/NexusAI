@@ -51,6 +51,11 @@ class PDFDocumentParser(BaseDocumentParser):
             metadata.update(
                 {
                     "parser": "pypdf",
+                    "source_type": metadata.get("source_type", "pdf_page"),
+                    "extraction_method": metadata.get(
+                        "extraction_method",
+                        "pypdf",
+                    ),
                     "content_length": len(text),
                     "is_empty": is_empty,
                 }
@@ -66,12 +71,16 @@ class PDFDocumentParser(BaseDocumentParser):
         if empty_page_count == len(parsed_documents):
             raise DocumentParsingError(
                 message=(
-                    "No extractable text was found. "
-                    "The PDF may be scanned and require OCR."
+                    "No extractable text was found after PDF text extraction "
+                    "and OCR."
                 ),
                 details={
                     "page_count": len(parsed_documents),
                     "empty_page_count": empty_page_count,
+                    "ocr_page_count": sum(
+                        bool(document.metadata.get("ocr_used"))
+                        for document in parsed_documents
+                    ),
                 },
             )
 

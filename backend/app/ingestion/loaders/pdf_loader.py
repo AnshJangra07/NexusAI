@@ -4,11 +4,15 @@
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
+from PIL import Image
+import pymupdf
 
+from backend.app.core.config import settings
 from backend.app.core.exceptions import (
    AppError,
    DocumentNotFoundError,
@@ -17,6 +21,7 @@ from backend.app.core.exceptions import (
 )
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
+from backend.app.ingestion.ocr import extract_text_from_image
 
 
 logger = get_logger(__name__)
@@ -78,14 +83,23 @@ class PDFDocumentLoader(BaseDocumentLoader):
                }
          ) from exc
 
+      ocr_page_indexes = self._ocr_empty_pages(source, documents)
       total_pages = len(documents)
 
       for page_index, document in enumerate(documents):
          original_page_index = document.metadata.get("page", page_index)
-         page_number = (
-               original_page_index + 1
+         source_page_index = (
+               original_page_index
                if isinstance(original_page_index, int)
-               else page_index + 1
+               else page_index
+         )
+         page_number = (
+               source_page_index + 1
+         )
+         extraction_method = (
+               "tesseract_ocr"
+               if page_index in ocr_page_indexes
+               else "pypdf"
          )
 
          document.metadata.update(
@@ -99,6 +113,9 @@ class PDFDocumentLoader(BaseDocumentLoader):
                   "file_size_bytes": source.stat().st_size,
                   "page_number": page_number,
                   "total_pages": total_pages,
+                  "source_type": "pdf_page",
+                  "extraction_method": extraction_method,
+                  "ocr_used": extraction_method == "tesseract_ocr",
                }
          )
 
@@ -110,6 +127,65 @@ class PDFDocumentLoader(BaseDocumentLoader):
       )
 
       return documents
+
+   @staticmethod
+   def _ocr_empty_pages(
+      source: Path,
+      documents: list[Document],
+   ) -> set[int]:
+      empty_page_indexes = {
+            index
+            for index, document in enumerate(documents)
+            if not (document.page_content or "").strip()
+      }
+      if not empty_page_indexes:
+         return set()
+
+      try:
+         with pymupdf.open(str(source)) as pdf:
+               for page_index in empty_page_indexes:
+                  original_page_index = documents[page_index].metadata.get(
+                     "page",
+                     page_index,
+                  )
+                  source_page_index = (
+                     original_page_index
+                     if isinstance(original_page_index, int)
+                     else page_index
+                  )
+                  if source_page_index >= len(pdf):
+                     raise DocumentParsingError(
+                        message="The PDF page could not be rendered for OCR.",
+                        details={
+                           "path": str(source),
+                           "page_number": source_page_index + 1,
+                        },
+                     )
+
+                  pixmap = pdf.load_page(source_page_index).get_pixmap(
+                     dpi=settings.ocr_dpi,
+                     alpha=False,
+                  )
+                  with Image.open(BytesIO(pixmap.tobytes("png"))) as image:
+                     image.load()
+                     documents[page_index].page_content = (
+                        extract_text_from_image(
+                           image,
+                           source=f"{source}#page={source_page_index + 1}",
+                        )
+                     )
+      except AppError:
+         raise
+      except Exception as exc:
+         raise DocumentParsingError(
+               message="Scanned PDF pages could not be rendered for OCR.",
+               details={
+                  "path": str(source),
+                  "error_type": type(exc).__name__,
+               },
+         ) from exc
+
+      return empty_page_indexes
 
    def load_many(
       self,

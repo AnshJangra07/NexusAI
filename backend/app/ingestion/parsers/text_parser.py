@@ -9,7 +9,7 @@ logger = get_logger(__name__)
 
 
 class TextDocumentParser(BaseDocumentParser):
-    """Normalize text extracted from text, Markdown, and CSV documents."""
+    """Normalize extracted text while preserving source provenance."""
 
     def parse(self, documents: list[Document]) -> list[Document]:
         if not documents:
