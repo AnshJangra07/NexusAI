@@ -14,9 +14,9 @@ from backend.app.database.models import (
     DocumentChunkRecord,
     DocumentRecord,
     # MembershipRecord,
-    # OrganizationRecord,
-    # RefreshTokenRecord,
-    # UserRecord,
+    OrganizationRecord,
+    RefreshTokenRecord,
+    UserRecord,
 )
 
 
@@ -105,6 +105,12 @@ else:
     run_migrations_online()
 
 
+# ------------------------------1
 # uv run alembic upgrade head
 # uv run alembic revision --autogenerate -m "create organization membership records"
+# uv run alembic upgrade head
+
+# ------------------------------2
+# uv run alembic upgrade head
+# uv run alembic revision --autogenerate -m "add authentication tables"
 # uv run alembic upgrade head
