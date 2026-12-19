@@ -13,7 +13,7 @@ from backend.app.database.base import Base
 from backend.app.database.models import (
     DocumentChunkRecord,
     DocumentRecord,
-    # MembershipRecord,
+    MembershipRecord,
     OrganizationRecord,
     RefreshTokenRecord,
     UserRecord,
@@ -78,6 +78,11 @@ async def run_async_migrations() -> None:
     configuration[
         "sqlalchemy.url"
     ] = get_database_url()
+    configuration[
+        "sqlalchemy.connect_args"
+    ] = {
+        "allow_public_key_retrieval": True
+    }
 
     connectable = async_engine_from_config(
         configuration,
@@ -105,12 +110,17 @@ else:
     run_migrations_online()
 
 
-# ------------------------------1
+# ------------------------------
 # uv run alembic upgrade head
-# uv run alembic revision --autogenerate -m "create organization membership records"
+# uv run alembic revision --autogenerate -m "create document registry tables"
 # uv run alembic upgrade head
 
-# ------------------------------2
+# ------------------------------
 # uv run alembic upgrade head
 # uv run alembic revision --autogenerate -m "add authentication tables"
+# uv run alembic upgrade head
+
+# ------------------------------
+# uv run alembic upgrade head
+# uv run alembic revision --autogenerate -m "create organization membership records"
 # uv run alembic upgrade head
