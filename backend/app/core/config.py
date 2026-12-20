@@ -92,7 +92,6 @@ class Settings(BaseSettings):
 
    
    # ========================================================
-
    # MySQL connection configuration.
    database_url: SecretStr | None = None
    database_echo: bool = False
@@ -151,16 +150,12 @@ class Settings(BaseSettings):
 
    # ===========================================================
    # API configuration
-
    api_prefix: str = "/api/v1"
-
    upload_max_bytes: int = Field(default=20_000_000,ge=1_000,le=500_000_000,)
-
    retrieval_top_k: int = Field(default=5,ge=1,le=20,)
 
    # ===========================================================
    # Authentication / JWT configuration
-   
    auth_jwt_secret_key: SecretStr
    auth_jwt_algorithm: str = "HS256"
    auth_jwt_issuer: str = "rag-app"
@@ -168,6 +163,160 @@ class Settings(BaseSettings):
    auth_access_token_expire_minutes: int = Field(default=15,ge=1,le=1440,)
    auth_jwt_leeway_seconds: int = Field(default=10,ge=0,le=300,)
    auth_refresh_token_expire_days: int = Field(default=30,ge=1,le=365,)
+
+   # ===========================================================
+   #  — CORS
+   cors_allowed_origins: list[str] = (
+      Field(
+         default_factory=lambda: [
+               "http://localhost:3000",
+               "http://127.0.0.1:3000",
+         ]
+      )
+   )
+   cors_allow_credentials: bool = False
+
+   # ===========================================================
+   #  — Trusted hosts
+   trusted_hosts: list[str] = Field(
+      default_factory=lambda: [
+         "localhost",
+         "127.0.0.1",
+         "testserver",
+      ]
+   )
+
+   # ===========================================================
+   #  — HTTPS / HSTS
+   security_force_https: bool = False
+   security_enable_hsts: bool = False
+   security_hsts_max_age_seconds: int = (
+      Field(
+         default=31_536_000,
+         ge=0,
+         le=63_072_000,
+      )
+   )
+
+
+   # ===========================================================
+   # Step  — Redis
+   redis_url: str = ("redis://127.0.0.1:6379/0")
+   redis_socket_connect_timeout_seconds: float = (
+      Field(
+         default=2.0,
+         ge=0.1,
+         le=60.0,
+      )
+   )
+   redis_socket_timeout_seconds: float = (
+      Field(
+         default=2.0,
+         ge=0.1,
+         le=60.0,
+      )
+   )
+
+   # ===========================================================
+   # Step  — Rate-limit general settings
+   rate_limit_enabled: bool = True
+   rate_limit_fail_open: bool = False
+   rate_limit_key_prefix: str = Field(default="rag-api",min_length=1,max_length=128,)
+
+   # ===========================================================
+   # General per-IP API limit
+   rate_limit_general_requests: int = (
+      Field(
+         default=300,
+         ge=1,
+      )
+   )
+   rate_limit_general_window_seconds: int = (
+      Field(
+         default=60,
+         ge=1,
+      )
+   )
+
+   # ===========================================================
+   # Registration
+   rate_limit_register_requests: int = (
+      Field(
+         default=5,
+         ge=1,
+      )
+   )
+   rate_limit_register_window_seconds: int = (
+      Field(
+         default=3600,
+         ge=1,
+      )
+   )
+
+   # ===========================================================
+   # Login
+   rate_limit_login_requests: int = (
+      Field(
+         default=10,
+         ge=1,
+      )
+   )
+   rate_limit_login_window_seconds: int = (
+      Field(
+         default=900,
+         ge=1,
+      )
+   )
+
+   # ===========================================================
+   # Refresh
+   rate_limit_refresh_requests: int = (
+      Field(
+         default=30,
+         ge=1,
+      )
+   )
+   rate_limit_refresh_window_seconds: int = (
+      Field(
+         default=600,
+         ge=1,
+      )
+   )
+
+   # ===========================================================
+   # Upload
+   rate_limit_upload_requests: int = (
+      Field(
+         default=20,
+         ge=1,
+      )
+   )
+   rate_limit_upload_window_seconds: int = (
+      Field(
+         default=3600,
+         ge=1,
+      )
+   )
+
+   # ===========================================================
+   # RAG query
+   rate_limit_rag_requests: int = Field(default=60,ge=1)
+   rate_limit_rag_window_seconds: int = (
+      Field(
+         default=60,
+         ge=1,
+      )
+   )
+
+   # ===========================================================
+   # Settings loading
+   model_config = SettingsConfigDict(
+      env_file=".env",
+      env_file_encoding="utf-8",
+      case_sensitive=False,
+      extra="ignore",
+   )
+
 
 
 
