@@ -105,7 +105,6 @@ async def main() -> None:
                     type(embedding_provider).__name__
                 ),
                 embedding_model_name=embedding_model_name,
-                embedding_dimension=384,
                 vector_store_provider_name=(
                     type(vector_store).__name__
                 ),

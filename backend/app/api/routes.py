@@ -257,7 +257,6 @@ async def upload_document(
                embedding_model_name=(
                   embedding_model_name
                ),
-               embedding_dimension=384,
                vector_store_provider_name=(
                   type(
                      vector_store

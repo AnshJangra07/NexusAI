@@ -2,6 +2,7 @@
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
+from threading import Lock
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
@@ -15,6 +16,51 @@ from backend.app.embeddings.base import BaseEmbeddingProvider
 
 
 logger = get_logger(__name__)
+
+_shared_client: QdrantClient | None = None
+_shared_client_lock = Lock()
+
+
+def get_shared_qdrant_client() -> QdrantClient:
+   global _shared_client
+
+   with _shared_client_lock:
+      if _shared_client is None:
+         try:
+               if settings.qdrant_url:
+                  _shared_client = QdrantClient(
+                     url=settings.qdrant_url,
+                     api_key=settings.qdrant_api_key or None,
+                  )
+               else:
+                  qdrant_path = Path(settings.qdrant_path)
+                  qdrant_path.mkdir(
+                     parents=True,
+                     exist_ok=True,
+                  )
+                  _shared_client = QdrantClient(
+                     path=str(qdrant_path),
+                  )
+         except Exception as exc:
+               raise VectorStoreError(
+                  message="Qdrant could not be initialized.",
+                  details={
+                     "error_type": type(exc).__name__,
+                  },
+               ) from exc
+
+      return _shared_client
+
+
+def close_shared_qdrant_client() -> None:
+   global _shared_client
+
+   with _shared_client_lock:
+      client = _shared_client
+      _shared_client = None
+
+   if client is not None:
+      client.close()
 
 
 class QdrantVectorStore:
@@ -81,33 +127,8 @@ class QdrantVectorStore:
 
       self.collection_name = self._create_collection_name(namespace)
 
-      try:
-         if settings.qdrant_url:
-               # Remote Qdrant server.
-               self._client = QdrantClient(
-                  url=settings.qdrant_url,
-                  api_key=settings.qdrant_api_key or None,
-               )
-               self._remote = True
-
-         else:
-               # Local persistent Qdrant storage.
-               qdrant_path = Path(settings.qdrant_path)
-               qdrant_path.mkdir(parents=True, exist_ok=True)
-
-               self._client = QdrantClient(
-                  path=str(qdrant_path),
-               )
-               self._remote = False
-
-      except Exception as exc:
-         raise VectorStoreError(
-               message="Qdrant could not be initialized.",
-               details={
-                  "collection_name": self.collection_name,
-                  "error_type": type(exc).__name__,
-               },
-         ) from exc
+      self._client = get_shared_qdrant_client()
+      self._remote = bool(settings.qdrant_url)
 
       # Collection creation is delayed until the first embedding
       # is available, because its dimension must be known.
@@ -699,12 +720,3 @@ class QdrantVectorStore:
                   message="An embedding vector contains invalid numeric values.",
                   details={"position": position},
                )
-
-
-   def close(self) -> None:
-      """Close the underlying Qdrant client."""
-
-      close_method = getattr(self._client, "close", None)
-
-      if callable(close_method):
-         close_method()

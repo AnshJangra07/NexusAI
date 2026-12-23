@@ -244,6 +244,17 @@ class DocumentIngestionService:
                vector_ids=stored_vector_ids,
          )
 
+         embedding_provider = getattr(
+               self.vector_store,
+               "embedding_provider",
+               None,
+         )
+         embedding_dimension = getattr(
+               embedding_provider,
+               "embedding_dimension",
+               None,
+         )
+
          await self.repository.add_chunk_references(
                document_id=document_id,
                organization_id=organization_id,
@@ -258,7 +269,11 @@ class DocumentIngestionService:
                status=DocumentStatus.COMPLETED,
                embedding_provider=self.embedding_provider_name,
                embedding_model=self.embedding_model_name,
-               embedding_dimension=self.embedding_dimension,
+               embedding_dimension=(
+                  embedding_dimension
+                  if embedding_dimension is not None
+                  else self.embedding_dimension
+               ),
                vector_store_provider=self.vector_store_provider_name,
                total_pages=len(loaded_documents),
                error_message=None,

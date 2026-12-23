@@ -57,6 +57,8 @@ class ChromaVectorStore:
       database_name: str | None = None,
       persist_directory: str | None = None,
    ) -> None:
+      self.embedding_provider = embedding_provider
+
       self.organization_id = self._validate_identifier(
          organization_id,
          field_name="organization_id",

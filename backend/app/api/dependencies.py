@@ -243,6 +243,10 @@ async def close_shared_resources() -> None:
    global _embedding_provider
    global _llm_provider
 
+   from backend.app.vectorstores.qdrant_store import (
+      close_shared_qdrant_client,
+   )
+
    for resource in (
       _embedding_provider,
       _llm_provider,
@@ -261,3 +265,4 @@ async def close_shared_resources() -> None:
 
    _embedding_provider = None
    _llm_provider = None
+   close_shared_qdrant_client()

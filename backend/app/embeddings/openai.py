@@ -125,6 +125,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
          batch_count=len(batches),
          vector_dimension=len(vectors[0]),
       )
+      self._record_embedding_dimension(vectors)
       return vectors
 
    def embed_query(self, text: str) -> list[float]:
@@ -163,6 +164,7 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
          vector_dimension=len(vector),
          model=self.model_name,
       )
+      self._record_embedding_dimension([vector])
       return vector
 
    def _create_batches(

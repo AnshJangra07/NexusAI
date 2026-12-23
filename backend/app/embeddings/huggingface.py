@@ -86,6 +86,8 @@ class HuggingFaceEmbeddingProvider(BaseEmbeddingProvider):
          if len(vectors) != len(cleaned_texts):
                raise ValueError("Embedding count does not match input count.")
 
+         self._record_embedding_dimension(vectors)
+
          return vectors
 
       except Exception as exc:
@@ -103,7 +105,9 @@ class HuggingFaceEmbeddingProvider(BaseEmbeddingProvider):
          )
 
       try:
-         return self._embeddings.embed_query(cleaned_text)
+         vector = self._embeddings.embed_query(cleaned_text)
+         self._record_embedding_dimension([vector])
+         return vector
 
       except Exception as exc:
          raise EmbeddingError(

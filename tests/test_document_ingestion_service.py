@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from uuid import uuid4
 
 from langchain_core.documents import Document
@@ -81,11 +82,15 @@ class FakeChunker:
 class FakeVectorStore:
     def __init__(self) -> None:
         self.stored_ids: list[str] = []
+        self.embedding_provider = SimpleNamespace(
+           embedding_dimension=None,
+        )
 
     def add_documents(
         self,
         documents: Sequence[Document],
     ) -> list[str]:
+        self.embedding_provider.embedding_dimension = 768
         self.stored_ids = [
             sha256(
                 (
@@ -176,7 +181,7 @@ async def main() -> None:
                 assert stored_document is not None
                 assert stored_document.status == "completed"
                 assert stored_document.chunk_count == 2
-                assert stored_document.embedding_dimension == 3
+                assert stored_document.embedding_dimension == 768
 
                 duplicate_detected = False
 

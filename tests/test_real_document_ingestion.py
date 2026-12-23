@@ -130,7 +130,6 @@ async def main() -> None:
                 vector_store=vector_store,
                 embedding_provider_name=embedding_provider_name,
                 embedding_model_name=embedding_model_name,
-                embedding_dimension=384,
                 vector_store_provider_name="chroma",
             )
 
@@ -160,7 +159,10 @@ async def main() -> None:
                 assert stored_document.status == "completed"
                 assert stored_document.total_pages == result.total_pages
                 assert stored_document.chunk_count == result.chunk_count
-                assert stored_document.embedding_dimension == 384
+                assert (
+                    stored_document.embedding_dimension
+                    == embedding_provider.embedding_dimension
+                )
 
                 retrieved_documents = await asyncio.to_thread(
                     run_similarity_search,
