@@ -1,44 +1,22 @@
-from pathlib import Path
-
 from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader
 
 
-def main() -> None:
-    loader = PDFDocumentLoader()
+def test_pdf_loader_extracts_pages_and_metadata(sample_pdf) -> None:
+    pages = PDFDocumentLoader().load(sample_pdf)
 
-    result = loader.load_directory(
-        Path("docs"),
-        continue_on_error=True,
-    )
-
-    print("\n=== PDF LOADING SUMMARY ===")
-    print("PDFs loaded:", len(result.loaded_sources))
-    print("Pages loaded:", len(result.documents))
-    print("Failures:", len(result.failures))
-
-    if result.failures:
-        print("\n=== FAILED FILES ===")
-        for failure in result.failures:
-            print(failure)
-
-    if not result.documents:
-        print("\nNo PDF pages were loaded.")
-        return
-
-    first_page = result.documents[5]
-
-    print("\n=== FIRST PAGE METADATA ===")
-    print(first_page.metadata)
-
-    print("\n=== FIRST PAGE TEXT ===")
-    print("PAGE:", first_page.metadata.get("page_number"))
-    print("FILE:", first_page.metadata.get("filename"))
-    print("-" * 80)
-    print(first_page.page_content)
+    assert len(pages) == 2
+    assert pages[0].metadata["filename"] == "sample.pdf"
+    assert pages[0].metadata["page_number"] == 1
+    assert pages[1].metadata["page_number"] == 2
+    assert pages[0].metadata["total_pages"] == 2
+    assert "deterministic sample document" in pages[0].page_content
 
 
-if __name__ == "__main__":
-    main()
+def test_pdf_loader_directory_reports_loaded_sources(
+    sample_pdf,
+) -> None:
+    result = PDFDocumentLoader().load_directory(sample_pdf.parent)
 
-
-# uv run python -m tests.test_pdf_loader
+    assert result.loaded_sources == [str(sample_pdf.resolve())]
+    assert len(result.documents) == 2
+    assert result.failures == []

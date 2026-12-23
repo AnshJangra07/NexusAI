@@ -7,12 +7,10 @@ from backend.app.embeddings.openai import OpenAIEmbeddingProvider
 
 
 def get_embedding_provider() -> BaseEmbeddingProvider:
-   if settings.embedding_provider == "huggingface":
-      return HuggingFaceEmbeddingProvider()
+    if settings.embedding_provider == "huggingface":
+        return HuggingFaceEmbeddingProvider()
 
-   if settings.embedding_provider == "openai":
-      return OpenAIEmbeddingProvider()
+    if settings.embedding_provider == "openai":
+        return OpenAIEmbeddingProvider()
 
-   raise ValueError(
-      f"Unsupported embedding provider: {settings.embedding_provider}"
-   )
+    raise ValueError(f"Unsupported embedding provider: {settings.embedding_provider}")

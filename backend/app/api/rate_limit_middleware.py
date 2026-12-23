@@ -37,34 +37,20 @@ class RedisRateLimitMiddleware:
         *,
         limit: int,
         window_seconds: int,
-        excluded_paths: Collection[
-            str
-        ] = (),
+        excluded_paths: Collection[str] = (),
     ) -> None:
         if limit < 1:
-            raise ValueError(
-                "Rate-limit value must "
-                "be at least 1."
-            )
+            raise ValueError("Rate-limit value must be at least 1.")
 
         if window_seconds < 1:
-            raise ValueError(
-                "Rate-limit window must "
-                "be at least 1 second."
-            )
+            raise ValueError("Rate-limit window must be at least 1 second.")
 
         self.app = app
         self.limit = limit
 
-        self.window_seconds = (
-            window_seconds
-        )
+        self.window_seconds = window_seconds
 
-        self.excluded_paths = (
-            frozenset(
-                excluded_paths
-            )
-        )
+        self.excluded_paths = frozenset(excluded_paths)
 
     # ---------------------------------------------------------
     # Client IP
@@ -74,16 +60,12 @@ class RedisRateLimitMiddleware:
     def _identifier(
         scope: Scope,
     ) -> str:
-        client = scope.get(
-            "client"
-        )
+        client = scope.get("client")
 
         if not client:
             return "unknown-client"
 
-        return str(
-            client[0]
-        )
+        return str(client[0])
 
     # ---------------------------------------------------------
     # Header builder
@@ -102,27 +84,15 @@ class RedisRateLimitMiddleware:
 
         if global_headers:
             return {
-                "X-RateLimit-Global-Limit": str(
-                    decision.limit
-                ),
-                "X-RateLimit-Global-Remaining": str(
-                    decision.remaining
-                ),
-                "X-RateLimit-Global-Reset": str(
-                    decision.reset_after
-                ),
+                "X-RateLimit-Global-Limit": str(decision.limit),
+                "X-RateLimit-Global-Remaining": str(decision.remaining),
+                "X-RateLimit-Global-Reset": str(decision.reset_after),
             }
 
         return {
-            "X-RateLimit-Limit": str(
-                decision.limit
-            ),
-            "X-RateLimit-Remaining": str(
-                decision.remaining
-            ),
-            "X-RateLimit-Reset": str(
-                decision.reset_after
-            ),
+            "X-RateLimit-Limit": str(decision.limit),
+            "X-RateLimit-Remaining": str(decision.remaining),
+            "X-RateLimit-Reset": str(decision.reset_after),
         }
 
     # ---------------------------------------------------------
@@ -138,19 +108,12 @@ class RedisRateLimitMiddleware:
         exc: RateLimitBackendError,
     ) -> None:
         response = JSONResponse(
-            status_code=(
-                exc.status_code
-            ),
+            status_code=(exc.status_code),
             content={
                 "error": {
                     "code": exc.code,
-                    "message": (
-                        exc.message
-                    ),
-                    "details": (
-                        exc.details
-                        or None
-                    ),
+                    "message": (exc.message),
+                    "details": (exc.details or None),
                 }
             },
         )
@@ -174,9 +137,7 @@ class RedisRateLimitMiddleware:
         decision: RateLimitDecision,
     ) -> None:
         headers = {
-            "Retry-After": str(
-                decision.retry_after
-            ),
+            "Retry-After": str(decision.retry_after),
             **self._rate_limit_headers(
                 decision,
                 global_headers=False,
@@ -192,27 +153,14 @@ class RedisRateLimitMiddleware:
             headers=headers,
             content={
                 "error": {
-                    "code": (
-                        "RATE_LIMIT_EXCEEDED"
-                    ),
-                    "message": (
-                        "Too many requests. "
-                        "Please try again later."
-                    ),
+                    "code": ("RATE_LIMIT_EXCEEDED"),
+                    "message": ("Too many requests. Please try again later."),
                     "details": {
                         "scope": "general",
-                        "limit": (
-                            decision.limit
-                        ),
-                        "remaining": (
-                            decision.remaining
-                        ),
-                        "retry_after": (
-                            decision.retry_after
-                        ),
-                        "reset_after": (
-                            decision.reset_after
-                        ),
+                        "limit": (decision.limit),
+                        "remaining": (decision.remaining),
+                        "retry_after": (decision.retry_after),
+                        "reset_after": (decision.reset_after),
                     },
                 }
             },
@@ -262,11 +210,7 @@ class RedisRateLimitMiddleware:
         # Skip browser preflight and excluded utility paths
         # -----------------------------------------------------
 
-        if (
-            method == "OPTIONS"
-            or path
-            in self.excluded_paths
-        ):
+        if method == "OPTIONS" or path in self.excluded_paths:
             await self.app(
                 scope,
                 receive,
@@ -280,19 +224,11 @@ class RedisRateLimitMiddleware:
         # -----------------------------------------------------
 
         try:
-            decision = (
-                await get_rate_limiter().check(
-                    scope="general",
-                    identifier=(
-                        self._identifier(
-                            scope
-                        )
-                    ),
-                    limit=self.limit,
-                    window_seconds=(
-                        self.window_seconds
-                    ),
-                )
+            decision = await get_rate_limiter().check(
+                scope="general",
+                identifier=(self._identifier(scope)),
+                limit=self.limit,
+                window_seconds=(self.window_seconds),
             )
 
         except RateLimitBackendError as exc:
@@ -326,34 +262,21 @@ class RedisRateLimitMiddleware:
         async def send_wrapper(
             message: Message,
         ) -> None:
-            if (
-                message["type"]
-                == "http.response.start"
-            ):
-                response_headers = (
-                    MutableHeaders(
-                        scope=message
-                    )
-                )
+            if message["type"] == "http.response.start":
+                response_headers = MutableHeaders(scope=message)
 
-                global_headers = (
-                    self._rate_limit_headers(
-                        decision,
-                        global_headers=True,
-                    )
+                global_headers = self._rate_limit_headers(
+                    decision,
+                    global_headers=True,
                 )
 
                 for (
                     header_name,
                     header_value,
                 ) in global_headers.items():
-                    response_headers[
-                        header_name
-                    ] = header_value
+                    response_headers[header_name] = header_value
 
-            await send(
-                message
-            )
+            await send(message)
 
         await self.app(
             scope,

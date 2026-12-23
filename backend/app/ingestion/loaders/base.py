@@ -53,11 +53,7 @@ class BaseDocumentLoader(ABC):
 
         for index, document in enumerate(documents, start=1):
             source_row = document.metadata.get("row")
-            page_number = (
-                source_row + 1
-                if isinstance(source_row, int)
-                else index
-            )
+            page_number = source_row + 1 if isinstance(source_row, int) else index
             document.metadata.update(
                 {
                     "document_id": file_hash,

@@ -5,24 +5,13 @@ from backend.app.api.app import (
     create_app,
 )
 
-
-PROJECT_ROOT = (
-    Path(__file__)
-    .resolve()
-    .parents[1]
-)
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-OUTPUT_DIRECTORY = (
-    PROJECT_ROOT
-    / "frontend_contract"
-)
+OUTPUT_DIRECTORY = PROJECT_ROOT / "frontend_contract"
 
 
-OUTPUT_FILE = (
-    OUTPUT_DIRECTORY
-    / "openapi.json"
-)
+OUTPUT_FILE = OUTPUT_DIRECTORY / "openapi.json"
 
 
 def main() -> None:
@@ -50,13 +39,9 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    print(
-        "OpenAPI contract exported:"
-    )
+    print("OpenAPI contract exported:")
 
-    print(
-        OUTPUT_FILE
-    )
+    print(OUTPUT_FILE)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,6 @@ from langchain_core.documents import Document
 from backend.app.core.exceptions import DocumentParsingError
 from backend.app.core.logging import get_logger
 
-
 logger = get_logger(__name__)
 
 
@@ -19,9 +18,7 @@ class TextCleaner:
         drop_empty: bool = True,
     ) -> list[Document]:
         if not documents:
-            raise DocumentParsingError(
-                message="No parsed documents were provided for cleaning."
-            )
+            raise DocumentParsingError(message="No parsed documents were provided for cleaning.")
 
         logger.info(
             "text_cleaning_started",
@@ -62,9 +59,7 @@ class TextCleaner:
             )
 
         if not cleaned_documents:
-            raise DocumentParsingError(
-                message="No usable text remained after cleaning."
-            )
+            raise DocumentParsingError(message="No usable text remained after cleaning.")
 
         logger.info(
             "text_cleaning_completed",
@@ -83,5 +78,6 @@ class TextCleaner:
         text = re.sub(r"\n{3,}", "\n\n", text)
 
         return text.strip()
-    
+
+
 # uv run python -c "from pathlib import Path; from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader; from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser; from backend.app.ingestion.processors.text_cleaner import TextCleaner; loaded = PDFDocumentLoader().load_directory(Path('docs'), continue_on_error=True); parsed = PDFDocumentParser().parse(loaded.documents); cleaned = TextCleaner().clean(parsed); print('Cleaned pages:', len(cleaned)); print(cleaned[0].metadata); print('-' * 80); print(cleaned[0].page_content[:1500])"

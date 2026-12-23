@@ -1,79 +1,78 @@
 from pathlib import Path
 from tempfile import (
-   TemporaryDirectory,
+    TemporaryDirectory,
 )
 
 from fastapi import (
-   APIRouter,
-   Depends,
-   File,
-   Form,
-   UploadFile,
-   status,
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    UploadFile,
+    status,
 )
 from sqlalchemy.ext.asyncio import (
-   AsyncSession,
+    AsyncSession,
 )
 
 from backend.app.api.dependencies import (
-   OrganizationAccess,
-   get_database_session_dependency,
-   get_embedding_provider_dependency,
-   get_llm_provider_dependency,
-   require_document_read_access,
-   require_document_write_access,
+    OrganizationAccess,
+    get_database_session_dependency,
+    get_embedding_provider_dependency,
+    get_llm_provider_dependency,
+    require_document_read_access,
+    require_document_write_access,
 )
 from backend.app.api.schemas import (
-   DocumentUploadResponse,
-   HealthResponse,
-   RAGQueryRequest,
-   RAGQueryResponse,
-   RAGSourceResponse,
+    DocumentUploadResponse,
+    HealthResponse,
+    RAGQueryRequest,
+    RAGQueryResponse,
+    RAGSourceResponse,
 )
 from backend.app.core.config import (
-   settings,
+    settings,
 )
 from backend.app.core.exceptions import (
-   InvalidUploadError,
+    InvalidUploadError,
 )
 from backend.app.database.repositories import (
-   DocumentRepository,
+    DocumentRepository,
 )
 from backend.app.generation import (
-   GroundedAnswerService,
+    GroundedAnswerService,
 )
 from backend.app.ingestion.loaders.pdf_loader import (
-   PDFDocumentLoader,
+    PDFDocumentLoader,
 )
 from backend.app.ingestion.parsers.pdf_parser import (
-   PDFDocumentParser,
+    PDFDocumentParser,
 )
 from backend.app.ingestion.processors.chunker import (
-   DocumentChunker,
+    DocumentChunker,
 )
 from backend.app.ingestion.processors.text_cleaner import (
-   TextCleaner,
+    TextCleaner,
 )
 from backend.app.rate_limiting.dependencies import (
-   require_user_rate_limit,
+    require_user_rate_limit,
 )
 from backend.app.retrieval import (
-   RetrievalService,
+    RetrievalService,
 )
 from backend.app.services.document_ingestion import (
-   DocumentIngestionService,
+    DocumentIngestionService,
 )
 from backend.app.services.rag_query import (
-   RAGQueryService,
+    RAGQueryService,
 )
 from backend.app.vectorstores.factory import (
-   get_vector_store,
+    get_vector_store,
 )
 
-
 router = APIRouter(
-   prefix=settings.api_prefix,
-   tags=["RAG API"],
+    prefix=settings.api_prefix,
+    tags=["RAG API"],
 )
 
 
@@ -82,33 +81,17 @@ router = APIRouter(
 # =============================================================
 
 
-upload_rate_limit = (
-   require_user_rate_limit(
-      scope="document-upload",
-      limit=(
-         settings
-         .rate_limit_upload_requests
-      ),
-      window_seconds=(
-         settings
-         .rate_limit_upload_window_seconds
-      ),
-   )
+upload_rate_limit = require_user_rate_limit(
+    scope="document-upload",
+    limit=(settings.rate_limit_upload_requests),
+    window_seconds=(settings.rate_limit_upload_window_seconds),
 )
 
 
-rag_query_rate_limit = (
-   require_user_rate_limit(
-      scope="rag-query",
-      limit=(
-         settings
-         .rate_limit_rag_requests
-      ),
-      window_seconds=(
-         settings
-         .rate_limit_rag_window_seconds
-      ),
-   )
+rag_query_rate_limit = require_user_rate_limit(
+    scope="rag-query",
+    limit=(settings.rate_limit_rag_requests),
+    window_seconds=(settings.rate_limit_rag_window_seconds),
 )
 
 
@@ -118,19 +101,15 @@ rag_query_rate_limit = (
 
 
 @router.get(
-   "/health",
-   response_model=HealthResponse,
+    "/health",
+    response_model=HealthResponse,
 )
 async def health() -> HealthResponse:
-   return HealthResponse(
-      status="healthy",
-      application=(
-         settings.app_name
-      ),
-      environment=(
-         settings.app_environment
-      ),
-   )
+    return HealthResponse(
+        status="healthy",
+        application=(settings.app_name),
+        environment=(settings.app_environment),
+    )
 
 
 # =============================================================
@@ -139,166 +118,83 @@ async def health() -> HealthResponse:
 
 
 @router.post(
-   "/documents",
-   response_model=(
-      DocumentUploadResponse
-   ),
-   status_code=(
-      status.HTTP_201_CREATED
-   ),
-   dependencies=[
-      Depends(
-         upload_rate_limit
-      ),
-   ],
+    "/documents",
+    response_model=(DocumentUploadResponse),
+    status_code=(status.HTTP_201_CREATED),
+    dependencies=[
+        Depends(upload_rate_limit),
+    ],
 )
 async def upload_document(
-   knowledge_base_id: str = Form(
-      ...
-   ),
-   file: UploadFile = File(
-      ...
-   ),
-   access: OrganizationAccess = Depends(
-      require_document_write_access
-   ),
-   session: AsyncSession = Depends(
-      get_database_session_dependency
-   ),
-   embedding_provider=Depends(
-      get_embedding_provider_dependency
-   ),
+    knowledge_base_id: str = Form(...),
+    file: UploadFile = File(...),
+    access: OrganizationAccess = Depends(require_document_write_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
+    embedding_provider=Depends(get_embedding_provider_dependency),
 ) -> DocumentUploadResponse:
-   validate_pdf_upload(
-      file
-   )
+    validate_pdf_upload(file)
 
-   with TemporaryDirectory(
-      prefix="rag_upload_"
-   ) as temporary_directory:
-      safe_filename = Path(
-         file.filename
-         or "document.pdf"
-      ).name
+    with TemporaryDirectory(prefix="rag_upload_") as temporary_directory:
+        safe_filename = Path(file.filename or "document.pdf").name
 
-      temporary_path = (
-         Path(
-               temporary_directory
-         )
-         / safe_filename
-      )
+        temporary_path = Path(temporary_directory) / safe_filename
 
-      await save_upload_to_temp_file(
-         file=file,
-         destination=(
-               temporary_path
-         ),
-      )
+        await save_upload_to_temp_file(
+            file=file,
+            destination=(temporary_path),
+        )
 
-      vector_store = (
-         get_vector_store(
-               embedding_provider=(
-                  embedding_provider
-               ),
-               organization_id=(
-                  access.organization_id
-               ),
-               user_id=(
-                  access.user_id
-               ),
-               knowledge_base_id=(
-                  knowledge_base_id
-               ),
-         )
-      )
+        vector_store = get_vector_store(
+            embedding_provider=(embedding_provider),
+            organization_id=(access.organization_id),
+            user_id=(access.user_id),
+            knowledge_base_id=(knowledge_base_id),
+        )
 
-      repository = (
-         DocumentRepository(
-               session
-         )
-      )
+        repository = DocumentRepository(session)
 
-      embedding_model_name = str(
-         getattr(
-               embedding_provider,
-               "model_name",
-               None,
-         )
-         or getattr(
-               embedding_provider,
-               "_model_name",
-               None,
-         )
-         or settings.embedding_model_name
-      )
+        embedding_model_name = str(
+            getattr(
+                embedding_provider,
+                "model_name",
+                None,
+            )
+            or getattr(
+                embedding_provider,
+                "_model_name",
+                None,
+            )
+            or settings.embedding_model_name
+        )
 
-      ingestion_service = (
-         DocumentIngestionService(
-               session=session,
-               repository=repository,
-               loader=(
-                  PDFDocumentLoader()
-               ),
-               parser=(
-                  PDFDocumentParser()
-               ),
-               cleaner=TextCleaner(),
-               chunker=(
-                  DocumentChunker()
-               ),
-               vector_store=(
-                  vector_store
-               ),
-               embedding_provider_name=(
-                  type(
-                     embedding_provider
-                  ).__name__
-               ),
-               embedding_model_name=(
-                  embedding_model_name
-               ),
-               vector_store_provider_name=(
-                  type(
-                     vector_store
-                  ).__name__
-               ),
-         )
-      )
+        ingestion_service = DocumentIngestionService(
+            session=session,
+            repository=repository,
+            loader=(PDFDocumentLoader()),
+            parser=(PDFDocumentParser()),
+            cleaner=TextCleaner(),
+            chunker=(DocumentChunker()),
+            vector_store=(vector_store),
+            embedding_provider_name=(type(embedding_provider).__name__),
+            embedding_model_name=(embedding_model_name),
+            vector_store_provider_name=(type(vector_store).__name__),
+        )
 
-      result = (
-         await ingestion_service
-         .ingest_pdf(
-               file_path=(
-                  temporary_path
-               ),
-               organization_id=(
-                  access.organization_id
-               ),
-               user_id=(
-                  access.user_id
-               ),
-               knowledge_base_id=(
-                  knowledge_base_id
-               ),
-         )
-      )
+        result = await ingestion_service.ingest_pdf(
+            file_path=(temporary_path),
+            organization_id=(access.organization_id),
+            user_id=(access.user_id),
+            knowledge_base_id=(knowledge_base_id),
+        )
 
-      return DocumentUploadResponse(
-         document_id=(
-               result.document_id
-         ),
-         status=result.status,
-         filename=safe_filename,
-         total_pages=(
-               result.total_pages
-         ),
-         chunk_count=(
-               result.chunk_count
-         ),
-         vector_count=len(
-               result.vector_ids
-         ),
-      )
+        return DocumentUploadResponse(
+            document_id=(result.document_id),
+            status=result.status,
+            filename=safe_filename,
+            total_pages=(result.total_pages),
+            chunk_count=(result.chunk_count),
+            vector_count=len(result.vector_ids),
+        )
 
 
 # =============================================================
@@ -307,115 +203,64 @@ async def upload_document(
 
 
 @router.post(
-   "/rag/query",
-   response_model=(
-      RAGQueryResponse
-   ),
-   dependencies=[
-      Depends(
-         rag_query_rate_limit
-      ),
-   ],
+    "/rag/query",
+    response_model=(RAGQueryResponse),
+    dependencies=[
+        Depends(rag_query_rate_limit),
+    ],
 )
 async def rag_query(
-   request: RAGQueryRequest,
-   access: OrganizationAccess = Depends(
-      require_document_read_access
-   ),
-   embedding_provider=Depends(
-      get_embedding_provider_dependency
-   ),
-   llm_provider=Depends(
-      get_llm_provider_dependency
-   ),
+    request: RAGQueryRequest,
+    access: OrganizationAccess = Depends(require_document_read_access),
+    embedding_provider=Depends(get_embedding_provider_dependency),
+    llm_provider=Depends(get_llm_provider_dependency),
 ) -> RAGQueryResponse:
-   vector_store = get_vector_store(
-      embedding_provider=(
-         embedding_provider
-      ),
-      organization_id=(
-         access.organization_id
-      ),
-      user_id=access.user_id,
-      knowledge_base_id=(
-         request.knowledge_base_id
-      ),
-   )
+    vector_store = get_vector_store(
+        embedding_provider=(embedding_provider),
+        organization_id=(access.organization_id),
+        user_id=access.user_id,
+        knowledge_base_id=(request.knowledge_base_id),
+    )
 
-   retrieval_service = (
-      RetrievalService(
-         vector_store=vector_store,
-         default_k=(
-               settings
-               .retrieval_top_k
-         ),
-         max_k=20,
-      )
-   )
+    retrieval_service = RetrievalService(
+        vector_store=vector_store,
+        default_k=(settings.retrieval_top_k),
+        max_k=20,
+    )
 
-   generation_service = (
-      GroundedAnswerService(
-         llm_provider=(
-               llm_provider
-         ),
-         max_context_characters=(
-               24_000
-         ),
-      )
-   )
+    generation_service = GroundedAnswerService(
+        llm_provider=(llm_provider),
+        max_context_characters=(24_000),
+    )
 
-   rag_service = (
-      RAGQueryService(
-         retrieval_service=(
-               retrieval_service
-         ),
-         generation_service=(
-               generation_service
-         ),
-      )
-   )
+    rag_service = RAGQueryService(
+        retrieval_service=(retrieval_service),
+        generation_service=(generation_service),
+    )
 
-   result = await rag_service.answer(
-      query=request.query,
-      k=request.k,
-      document_id=(
-         request.document_id
-      ),
-   )
+    result = await rag_service.answer(
+        query=request.query,
+        k=request.k,
+        document_id=(request.document_id),
+    )
 
-   return RAGQueryResponse(
-      query=result.query,
-      answer=result.answer,
-      grounded=result.grounded,
-      citations=list(
-         result.citations
-      ),
-      sources=[
-         RAGSourceResponse(
-               citation_id=(
-                  source.citation_id
-               ),
-               document_id=(
-                  source.document_id
-               ),
-               chunk_id=(
-                  source.chunk_id
-               ),
-               filename=(
-                  source.filename
-               ),
-               page_number=(
-                  source.page_number
-               ),
-         )
-         for source
-         in result.sources
-      ],
-      retrieved_chunk_count=(
-         result
-         .retrieved_chunk_count
-      ),
-   )
+    return RAGQueryResponse(
+        query=result.query,
+        answer=result.answer,
+        grounded=result.grounded,
+        citations=list(result.citations),
+        sources=[
+            RAGSourceResponse(
+                citation_id=(source.citation_id),
+                document_id=(source.document_id),
+                chunk_id=(source.chunk_id),
+                filename=(source.filename),
+                page_number=(source.page_number),
+            )
+            for source in result.sources
+        ],
+        retrieved_chunk_count=(result.retrieved_chunk_count),
+    )
 
 
 # =============================================================
@@ -424,50 +269,32 @@ async def rag_query(
 
 
 def validate_pdf_upload(
-   file: UploadFile,
+    file: UploadFile,
 ) -> None:
-   filename = (
-      file.filename
-      or ""
-   )
+    filename = file.filename or ""
 
-   if not filename.lower().endswith(
-      ".pdf"
-   ):
-      raise InvalidUploadError(
-         message=(
-               "Only PDF documents "
-               "are accepted."
-         ),
-         details={
-               "filename": filename,
-               "content_type": (
-                  file.content_type
-               ),
-         },
-      )
+    if not filename.lower().endswith(".pdf"):
+        raise InvalidUploadError(
+            message=("Only PDF documents are accepted."),
+            details={
+                "filename": filename,
+                "content_type": (file.content_type),
+            },
+        )
 
-   allowed_content_types = {
-      "application/pdf",
-      "application/x-pdf",
-   }
+    allowed_content_types = {
+        "application/pdf",
+        "application/x-pdf",
+    }
 
-   if (
-      file.content_type
-      not in allowed_content_types
-   ):
-      raise InvalidUploadError(
-         message=(
-               "Only PDF content types "
-               "are accepted."
-         ),
-         details={
-               "filename": filename,
-               "content_type": (
-                  file.content_type
-               ),
-         },
-      )
+    if file.content_type not in allowed_content_types:
+        raise InvalidUploadError(
+            message=("Only PDF content types are accepted."),
+            details={
+                "filename": filename,
+                "content_type": (file.content_type),
+            },
+        )
 
 
 # =============================================================
@@ -476,59 +303,33 @@ def validate_pdf_upload(
 
 
 async def save_upload_to_temp_file(
-   *,
-   file: UploadFile,
-   destination: Path,
+    *,
+    file: UploadFile,
+    destination: Path,
 ) -> None:
-   total_bytes = 0
+    total_bytes = 0
 
-   with destination.open(
-      "wb"
-   ) as temp_file:
-      while True:
-         chunk = await file.read(
-               1024 * 1024
-         )
+    with destination.open("wb") as temp_file:
+        while True:
+            chunk = await file.read(1024 * 1024)
 
-         if not chunk:
-               break
+            if not chunk:
+                break
 
-         total_bytes += len(
-               chunk
-         )
+            total_bytes += len(chunk)
 
-         if (
-               total_bytes
-               > settings.upload_max_bytes
-         ):
-               raise InvalidUploadError(
-                  message=(
-                     "The uploaded PDF "
-                     "is too large."
-                  ),
-                  details={
-                     "maximum_bytes": (
-                           settings
-                           .upload_max_bytes
-                     ),
-                     "received_bytes": (
-                           total_bytes
-                     ),
-                  },
-               )
+            if total_bytes > settings.upload_max_bytes:
+                raise InvalidUploadError(
+                    message=("The uploaded PDF is too large."),
+                    details={
+                        "maximum_bytes": (settings.upload_max_bytes),
+                        "received_bytes": (total_bytes),
+                    },
+                )
 
-         temp_file.write(
-               chunk
-         )
+            temp_file.write(chunk)
 
-   if total_bytes == 0:
-      destination.unlink(
-         missing_ok=True
-      )
+    if total_bytes == 0:
+        destination.unlink(missing_ok=True)
 
-      raise InvalidUploadError(
-         message=(
-               "The uploaded PDF "
-               "is empty."
-         )
-      )
+        raise InvalidUploadError(message=("The uploaded PDF is empty."))

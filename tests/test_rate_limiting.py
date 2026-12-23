@@ -1,207 +1,120 @@
-import asyncio
-from uuid import uuid4
+import pytest
 
-from redis.asyncio import Redis
-
-from backend.app.core.config import (
-    settings,
-)
-from backend.app.rate_limiting.service import (
-    RedisRateLimiter,
-)
+from backend.app.rate_limiting.exceptions import RateLimitBackendError
+from backend.app.rate_limiting.service import RedisRateLimiter
 
 
-async def main() -> None:
-    client = Redis.from_url(
-        settings.redis_url,
-        decode_responses=True,
-        socket_connect_timeout=(
-            settings
-            .redis_socket_connect_timeout_seconds
-        ),
-        socket_timeout=(
-            settings
-            .redis_socket_timeout_seconds
-        ),
-    )
-
-    identifier = (
-        f"rate-test-user-"
-        f"{uuid4().hex}"
-    )
-
-    scope = (
-        f"rate-test-"
-        f"{uuid4().hex}"
-    )
-
-    window_seconds = 120
-    limit = 3
-
+@pytest.mark.asyncio
+async def test_rate_limiter_allows_limit_then_blocks_excess(
+    fake_redis_client,
+) -> None:
     limiter = RedisRateLimiter(
-        client=client,
-        key_prefix="rag-api-test",
+        client=fake_redis_client,
+        key_prefix="tests",
         enabled=True,
         fail_open=False,
     )
 
-    try:
-        # -----------------------------------------------------
-        # Redis connectivity
-        # -----------------------------------------------------
-
-        assert (
-            await limiter.ping()
-            is True
+    decisions = [
+        await limiter.check(
+            scope="login",
+            identifier="user-1",
+            limit=3,
+            window_seconds=120,
         )
+        for _ in range(4)
+    ]
 
-        # -----------------------------------------------------
-        # Request 1
-        # -----------------------------------------------------
-
-        first = await limiter.check(
-            scope=scope,
-            identifier=identifier,
-            limit=limit,
-            window_seconds=(
-                window_seconds
-            ),
-        )
-
-        # -----------------------------------------------------
-        # Request 2
-        # -----------------------------------------------------
-
-        second = await limiter.check(
-            scope=scope,
-            identifier=identifier,
-            limit=limit,
-            window_seconds=(
-                window_seconds
-            ),
-        )
-
-        # -----------------------------------------------------
-        # Request 3
-        # -----------------------------------------------------
-
-        third = await limiter.check(
-            scope=scope,
-            identifier=identifier,
-            limit=limit,
-            window_seconds=(
-                window_seconds
-            ),
-        )
-
-        # -----------------------------------------------------
-        # Request 4 — must be blocked
-        # -----------------------------------------------------
-
-        fourth = await limiter.check(
-            scope=scope,
-            identifier=identifier,
-            limit=limit,
-            window_seconds=(
-                window_seconds
-            ),
-        )
-
-        # -----------------------------------------------------
-        # Assertions
-        # -----------------------------------------------------
-
-        assert first.allowed is True
-        assert first.current == 1
-        assert first.remaining == 2
-
-        assert second.allowed is True
-        assert second.current == 2
-        assert second.remaining == 1
-
-        assert third.allowed is True
-        assert third.current == 3
-        assert third.remaining == 0
-
-        assert fourth.allowed is False
-        assert fourth.current == 4
-        assert fourth.remaining == 0
-
-        assert (
-            fourth.retry_after
-            >= 1
-        )
-
-        assert (
-            fourth.reset_after
-            >= 1
-        )
-
-        # -----------------------------------------------------
-        # Output
-        # -----------------------------------------------------
-
-        print(
-            "\n=== REDIS RATE LIMIT TEST ==="
-        )
-
-        print(
-            "Redis connection confirmed."
-        )
-
-        print(
-            "First request allowed."
-        )
-
-        print(
-            "Second request allowed."
-        )
-
-        print(
-            "Third request allowed."
-        )
-
-        print(
-            "Fourth request blocked."
-        )
-
-        print(
-            "Remaining count confirmed."
-        )
-
-        print(
-            "Retry-After value confirmed."
-        )
-
-        print(
-            "Reset value confirmed."
-        )
-
-        print(
-            "Redis rate limiting test "
-            "passed successfully."
-        )
-
-    finally:
-        # -----------------------------------------------------
-        # Remove temporary test bucket
-        # -----------------------------------------------------
-
-        await limiter.clear_current_bucket(
-            scope=scope,
-            identifier=identifier,
-            window_seconds=(
-                window_seconds
-            ),
-        )
-
-        await client.aclose()
+    assert [decision.allowed for decision in decisions] == [
+        True,
+        True,
+        True,
+        False,
+    ]
+    assert [decision.current for decision in decisions] == [1, 2, 3, 4]
+    assert [decision.remaining for decision in decisions] == [2, 1, 0, 0]
+    assert decisions[3].retry_after >= 1
 
 
-if __name__ == "__main__":
-    asyncio.run(
-        main()
+@pytest.mark.asyncio
+async def test_disabled_rate_limiter_does_not_increment(fake_redis_client) -> None:
+    limiter = RedisRateLimiter(
+        client=fake_redis_client,
+        key_prefix="tests",
+        enabled=False,
+        fail_open=False,
     )
 
+    decision = await limiter.check(
+        scope="login",
+        identifier="user-1",
+        limit=3,
+        window_seconds=120,
+    )
 
-# uv run python -m tests.test_rate_limiting
+    assert decision.allowed is True
+    assert decision.current == 0
+    assert fake_redis_client.counters == {}
+
+
+@pytest.mark.asyncio
+async def test_rate_limiter_fails_open_when_redis_is_unavailable(
+    fake_redis_client,
+) -> None:
+    fake_redis_client.available = False
+    limiter = RedisRateLimiter(
+        client=fake_redis_client,
+        key_prefix="tests",
+        enabled=True,
+        fail_open=True,
+    )
+
+    decision = await limiter.check(
+        scope="login",
+        identifier="user-1",
+        limit=3,
+        window_seconds=120,
+    )
+
+    assert decision.allowed is True
+    assert decision.backend_available is False
+
+
+@pytest.mark.asyncio
+async def test_rate_limiter_fails_closed_when_redis_is_unavailable(
+    fake_redis_client,
+) -> None:
+    fake_redis_client.available = False
+    limiter = RedisRateLimiter(
+        client=fake_redis_client,
+        key_prefix="tests",
+        enabled=True,
+        fail_open=False,
+    )
+
+    with pytest.raises(RateLimitBackendError):
+        await limiter.check(
+            scope="login",
+            identifier="user-1",
+            limit=3,
+            window_seconds=120,
+        )
+
+
+def test_rate_limit_keys_hash_identifiers() -> None:
+    limiter = RedisRateLimiter(
+        client=None,
+        key_prefix="tests",
+        enabled=True,
+        fail_open=False,
+    )
+
+    key = limiter.build_key(
+        scope="login",
+        identifier="private-user-id",
+        window_seconds=60,
+        timestamp=120,
+    )
+
+    assert "private-user-id" not in key
+    assert key.endswith(":2")

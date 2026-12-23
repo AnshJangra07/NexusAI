@@ -4,7 +4,6 @@ from fastapi.routing import APIRoute
 
 from backend.app.api.app import create_app
 
-
 REQUIRED_OPERATIONS: dict[
     str,
     set[str],
@@ -40,16 +39,10 @@ REQUIRED_OPERATIONS: dict[
         "get",
         "post",
     },
-    (
-        "/api/v1/organizations/current/"
-        "members/{membership_id}/role"
-    ): {
+    ("/api/v1/organizations/current/members/{membership_id}/role"): {
         "patch",
     },
-    (
-        "/api/v1/organizations/current/"
-        "members/{membership_id}"
-    ): {
+    ("/api/v1/organizations/current/members/{membership_id}"): {
         "delete",
     },
     "/api/v1/documents": {
@@ -93,27 +86,15 @@ def verify_required_operations(
         path,
         required_methods,
     ) in REQUIRED_OPERATIONS.items():
-
-        assert path in paths, (
-            f"Required API path is missing: {path}"
-        )
+        assert path in paths, f"Required API path is missing: {path}"
 
         available_methods = {
-            method.lower()
-            for method in paths[path]
-            if method.lower()
-            in HTTP_METHODS
+            method.lower() for method in paths[path] if method.lower() in HTTP_METHODS
         }
 
-        missing_methods = (
-            required_methods
-            - available_methods
-        )
+        missing_methods = required_methods - available_methods
 
-        assert not missing_methods, (
-            f"Missing methods for {path}: "
-            f"{sorted(missing_methods)}"
-        )
+        assert not missing_methods, f"Missing methods for {path}: {sorted(missing_methods)}"
 
 
 def verify_unique_operation_ids(
@@ -130,52 +111,32 @@ def verify_unique_operation_ids(
         "paths",
         {},
     ).values():
-
         for (
             method,
             operation,
         ) in path_item.items():
-
-            if (
-                method.lower()
-                not in HTTP_METHODS
-                or not isinstance(
-                    operation,
-                    dict,
-                )
+            if method.lower() not in HTTP_METHODS or not isinstance(
+                operation,
+                dict,
             ):
                 continue
 
-            operation_id = (
-                operation.get(
-                    "operationId"
-                )
-            )
+            operation_id = operation.get("operationId")
 
-            assert operation_id, (
-                "An OpenAPI operation "
-                "is missing its operationId."
-            )
+            assert operation_id, "An OpenAPI operation is missing its operationId."
 
-            operation_ids.append(
-                str(operation_id)
-            )
+            operation_ids.append(str(operation_id))
 
     duplicates = [
         operation_id
         for (
             operation_id,
             count,
-        ) in Counter(
-            operation_ids
-        ).items()
+        ) in Counter(operation_ids).items()
         if count > 1
     ]
 
-    assert not duplicates, (
-        "Duplicate OpenAPI operation IDs: "
-        f"{duplicates}"
-    )
+    assert not duplicates, f"Duplicate OpenAPI operation IDs: {duplicates}"
 
 
 def verify_bearer_security(
@@ -186,20 +147,16 @@ def verify_bearer_security(
     HTTP Bearer authentication.
     """
 
-    security_schemes = (
-        schema.get(
-            "components",
-            {},
-        ).get(
-            "securitySchemes",
-            {},
-        )
+    security_schemes = schema.get(
+        "components",
+        {},
+    ).get(
+        "securitySchemes",
+        {},
     )
 
     bearer_scheme_found = any(
-        scheme.get(
-            "type"
-        ) == "http"
+        scheme.get("type") == "http"
         and str(
             scheme.get(
                 "scheme",
@@ -207,14 +164,10 @@ def verify_bearer_security(
             )
         ).lower()
         == "bearer"
-        for scheme
-        in security_schemes.values()
+        for scheme in security_schemes.values()
     )
 
-    assert bearer_scheme_found, (
-        "OpenAPI does not contain "
-        "an HTTP Bearer security scheme."
-    )
+    assert bearer_scheme_found, "OpenAPI does not contain an HTTP Bearer security scheme."
 
 
 def verify_no_duplicate_routes(
@@ -225,12 +178,9 @@ def verify_no_duplicate_routes(
     HTTP-method registrations.
     """
 
-    route_pairs: list[
-        tuple[str, str]
-    ] = []
+    route_pairs: list[tuple[str, str]] = []
 
     for route in app.routes:
-
         if not isinstance(
             route,
             APIRoute,
@@ -238,10 +188,7 @@ def verify_no_duplicate_routes(
             continue
 
         for method in route.methods:
-
-            normalized_method = (
-                method.upper()
-            )
+            normalized_method = method.upper()
 
             if normalized_method in {
                 "HEAD",
@@ -261,78 +208,24 @@ def verify_no_duplicate_routes(
         for (
             pair,
             count,
-        ) in Counter(
-            route_pairs
-        ).items()
+        ) in Counter(route_pairs).items()
         if count > 1
     ]
 
-    assert not duplicates, (
-        "Duplicate FastAPI routes "
-        f"detected: {duplicates}"
-    )
+    assert not duplicates, f"Duplicate FastAPI routes detected: {duplicates}"
 
 
-def main() -> None:
-    app = create_app()
-
-    schema = app.openapi()
-
-    verify_required_operations(
-        schema
-    )
-
-    verify_unique_operation_ids(
-        schema
-    )
-
-    verify_bearer_security(
-        schema
-    )
-
-    verify_no_duplicate_routes(
-        app
-    )
-
-    print(
-        "\n=== BACKEND CONTRACT TEST ==="
-    )
-
-    print(
-        "Required API paths confirmed."
-    )
-
-    print(
-        "Required HTTP methods confirmed."
-    )
-
-    print(
-        "Unique OpenAPI operation IDs "
-        "confirmed."
-    )
-
-    print(
-        "Bearer authentication scheme "
-        "confirmed."
-    )
-
-    print(
-        "No duplicate route "
-        "registrations found."
-    )
-
-    print(
-        "Backend contract test "
-        "passed successfully."
-    )
+def test_required_api_operations_are_present() -> None:
+    verify_required_operations(create_app().openapi())
 
 
-if __name__ == "__main__":
-    main()
+def test_openapi_operation_ids_are_unique() -> None:
+    verify_unique_operation_ids(create_app().openapi())
 
 
-# uv run python -m tests.test_backend_contract
+def test_openapi_declares_bearer_authentication() -> None:
+    verify_bearer_security(create_app().openapi())
 
-# uv run python -m py_compile `
-#     scripts/export_openapi.py `
-#     tests/test_backend_contract.py
+
+def test_fastapi_routes_are_not_duplicated() -> None:
+    verify_no_duplicate_routes(create_app())

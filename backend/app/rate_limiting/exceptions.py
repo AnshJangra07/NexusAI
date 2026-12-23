@@ -11,10 +11,7 @@ class RateLimitExceededError(AppError):
 
     code = "RATE_LIMIT_EXCEEDED"
 
-    default_message = (
-        "Too many requests. "
-        "Please try again later."
-    )
+    default_message = "Too many requests. Please try again later."
 
     status_code = 429
 
@@ -38,18 +35,10 @@ class RateLimitExceededError(AppError):
         )
 
         self.headers = {
-            "Retry-After": str(
-                retry_after
-            ),
-            "X-RateLimit-Limit": str(
-                limit
-            ),
-            "X-RateLimit-Remaining": str(
-                remaining
-            ),
-            "X-RateLimit-Reset": str(
-                reset_after
-            ),
+            "Retry-After": str(retry_after),
+            "X-RateLimit-Limit": str(limit),
+            "X-RateLimit-Remaining": str(remaining),
+            "X-RateLimit-Reset": str(reset_after),
         }
 
 
@@ -61,9 +50,6 @@ class RateLimitBackendError(AppError):
 
     code = "RATE_LIMIT_BACKEND_ERROR"
 
-    default_message = (
-        "The request-limiting service "
-        "is unavailable."
-    )
+    default_message = "The request-limiting service is unavailable."
 
     status_code = 503

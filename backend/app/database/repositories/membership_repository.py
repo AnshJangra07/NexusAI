@@ -49,19 +49,11 @@ class MembershipRepository:
     ) -> MembershipRecord | None:
         statement = (
             select(MembershipRecord)
-            .where(
-                MembershipRecord.organization_id
-                == organization_id
-            )
-            .where(
-                MembershipRecord.user_id
-                == user_id
-            )
+            .where(MembershipRecord.organization_id == organization_id)
+            .where(MembershipRecord.user_id == user_id)
         )
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
         return result.scalar_one_or_none()
 
@@ -73,22 +65,12 @@ class MembershipRepository:
     ) -> MembershipRecord | None:
         statement = (
             select(MembershipRecord)
-            .where(
-                MembershipRecord.organization_id
-                == organization_id
-            )
-            .where(
-                MembershipRecord.user_id
-                == user_id
-            )
-            .where(
-                MembershipRecord.is_active.is_(True)
-            )
+            .where(MembershipRecord.organization_id == organization_id)
+            .where(MembershipRecord.user_id == user_id)
+            .where(MembershipRecord.is_active.is_(True))
         )
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
         return result.scalar_one_or_none()
 
@@ -100,20 +82,12 @@ class MembershipRepository:
     ) -> MembershipRecord | None:
         statement = (
             select(MembershipRecord)
-            .where(
-                MembershipRecord.id
-                == membership_id
-            )
-            .where(
-                MembershipRecord.organization_id
-                == organization_id
-            )
+            .where(MembershipRecord.id == membership_id)
+            .where(MembershipRecord.organization_id == organization_id)
             .with_for_update()
         )
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
         return result.scalar_one_or_none()
 
@@ -124,25 +98,14 @@ class MembershipRepository:
     ) -> list[MembershipRecord]:
         statement = (
             select(MembershipRecord)
-            .where(
-                MembershipRecord.user_id
-                == user_id
-            )
-            .where(
-                MembershipRecord.is_active.is_(True)
-            )
-            .order_by(
-                MembershipRecord.created_at.asc()
-            )
+            .where(MembershipRecord.user_id == user_id)
+            .where(MembershipRecord.is_active.is_(True))
+            .order_by(MembershipRecord.created_at.asc())
         )
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
-        return list(
-            result.scalars().all()
-        )
+        return list(result.scalars().all())
 
     async def list_user_memberships(
         self,
@@ -151,22 +114,13 @@ class MembershipRepository:
     ) -> list[MembershipRecord]:
         statement = (
             select(MembershipRecord)
-            .where(
-                MembershipRecord.user_id
-                == user_id
-            )
-            .order_by(
-                MembershipRecord.created_at.asc()
-            )
+            .where(MembershipRecord.user_id == user_id)
+            .order_by(MembershipRecord.created_at.asc())
         )
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
-        return list(
-            result.scalars().all()
-        )
+        return list(result.scalars().all())
 
     async def list_organization_members(
         self,
@@ -185,27 +139,15 @@ class MembershipRepository:
             )
             .join(
                 UserRecord,
-                UserRecord.id
-                == MembershipRecord.user_id,
+                UserRecord.id == MembershipRecord.user_id,
             )
-            .where(
-                MembershipRecord.organization_id
-                == organization_id
-            )
-            .order_by(
-                MembershipRecord.created_at.asc()
-            )
+            .where(MembershipRecord.organization_id == organization_id)
+            .order_by(MembershipRecord.created_at.asc())
         )
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
-        return [
-            (membership, user)
-            for membership, user
-            in result.all()
-        ]
+        return [(membership, user) for membership, user in result.all()]
 
     async def set_role(
         self,

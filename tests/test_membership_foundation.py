@@ -1,223 +1,97 @@
-import asyncio
-from uuid import uuid4
+from types import SimpleNamespace
 
-from backend.app.auth.service import (
-    AuthenticationService,
-)
-from backend.app.database.repositories.membership_repository import (
-    MembershipRepository,
-)
-from backend.app.database.repositories.auth_repository import (
-    AuthRepository,
-)
-from backend.app.database.session import (
-    get_session_factory,
-)
+import pytest
+
+from backend.app.api import dependencies
+from backend.app.api.dependencies import RequestIdentity
+from backend.app.core.exceptions import AuthorizationError
 
 
-async def main_async() -> None:
-    print(
-        "=== MEMBERSHIP FOUNDATION TEST ==="
+class FakeMembershipRepository:
+    def __init__(self, membership) -> None:
+        self.membership = membership
+
+    async def get_active_membership(
+        self,
+        *,
+        organization_id: str,
+        user_id: str,
+    ):
+        return self.membership
+
+
+@pytest.mark.asyncio
+async def test_active_membership_resolves_organization_access(
+    monkeypatch,
+) -> None:
+    membership = SimpleNamespace(
+        id="membership-1",
+        organization_id="org-1",
+        user_id="user-1",
+        role="owner",
+        is_active=True,
+    )
+    repository = FakeMembershipRepository(membership)
+    monkeypatch.setattr(
+        dependencies,
+        "MembershipRepository",
+        lambda session: repository,
     )
 
-    session_factory = get_session_factory()
-
-    organization_name = (
-        f"Membership Test Organization "
-        f"{uuid4().hex[:8]}"
+    access = await dependencies.get_organization_access(
+        identity=RequestIdentity(
+            organization_id="org-1",
+            user_id="user-1",
+            token_id="token-1",
+        ),
+        session=object(),
     )
 
-    email = (
-        f"membership-test-"
-        f"{uuid4().hex[:8]}"
-        f"@example.com"
+    assert access.membership_id == "membership-1"
+    assert access.role == "owner"
+    assert access.organization_id == "org-1"
+
+
+@pytest.mark.asyncio
+async def test_missing_membership_is_denied(monkeypatch) -> None:
+    monkeypatch.setattr(
+        dependencies,
+        "MembershipRepository",
+        lambda session: FakeMembershipRepository(None),
     )
 
-    password = "StrongPassword123!"
-
-    async with session_factory() as session:
-        auth_repository = AuthRepository(
-            session
-        )
-
-        membership_repository = (
-            MembershipRepository(session)
-        )
-
-        service = AuthenticationService(
-            session=session
-        )
-
-        # -------------------------------------------------
-        # 1. Register organization owner
-        # -------------------------------------------------
-
-        registered = await service.register(
-            organization_name=organization_name,
-            email=email,
-            password=password,
-            full_name="Membership Test Owner",
-        )
-
-        print(
-            "Organization registration confirmed."
-        )
-
-        assert registered.user.id
-        assert registered.user.organization_id
-        assert registered.user.role == "owner"
-        assert registered.user.is_active is True
-
-        print(
-            "Owner user registration confirmed."
-        )
-
-        # -------------------------------------------------
-        # 2. Get membership
-        # -------------------------------------------------
-
-        membership = (
-            await membership_repository.get_membership(
-                organization_id=(
-                    registered.user.organization_id
-                ),
-                user_id=registered.user.id,
-            )
-        )
-
-        assert membership is not None
-
-        print(
-            "Owner membership creation confirmed."
-        )
-
-        assert (
-            membership.organization_id
-            == registered.user.organization_id
-        )
-
-        assert (
-            membership.user_id
-            == registered.user.id
-        )
-
-        assert membership.role == "owner"
-        assert membership.is_active is True
-
-        # -------------------------------------------------
-        # 3. Get active membership
-        # -------------------------------------------------
-
-        active_membership = (
-            await membership_repository
-            .get_active_membership(
-                organization_id=(
-                    registered.user.organization_id
-                ),
-                user_id=registered.user.id,
-            )
-        )
-
-        assert active_membership is not None
-
-        assert (
-            active_membership.id
-            == membership.id
-        )
-
-        assert (
-            active_membership.is_active
-            is True
-        )
-
-        print(
-            "Active membership lookup confirmed."
-        )
-
-        # -------------------------------------------------
-        # 4. List active memberships
-        # -------------------------------------------------
-
-        memberships = (
-            await membership_repository
-            .list_active_memberships_for_user(
-                user_id=registered.user.id
-            )
-        )
-
-        assert len(memberships) >= 1
-
-        matching_memberships = [
-            item
-            for item in memberships
-            if (
-                item.organization_id
-                == registered.user.organization_id
-            )
-        ]
-
-        assert len(
-            matching_memberships
-        ) == 1
-
-        assert (
-            matching_memberships[0].role
-            == "owner"
-        )
-
-        print(
-            "Membership listing confirmed."
-        )
-
-        # -------------------------------------------------
-        # 5. Verify organization/user relationship
-        # -------------------------------------------------
-
-        user = (
-            await auth_repository.get_user_by_email(
-                email
-            )
-        )
-
-        assert user is not None
-
-        assert (
-            user.organization_id
-            == membership.organization_id
-        )
-
-        print(
-            "Organization-user relationship confirmed."
-        )
-
-        # -------------------------------------------------
-        # 6. Cleanup
-        # -------------------------------------------------
-
-        await auth_repository.delete_user_auth_data(
-            user_id=registered.user.id,
-            organization_id=(
-                registered.user.organization_id
+    with pytest.raises(AuthorizationError):
+        await dependencies.get_organization_access(
+            identity=RequestIdentity(
+                organization_id="org-1",
+                user_id="user-1",
+                token_id="token-1",
             ),
+            session=object(),
         )
 
-        await session.commit()
 
-        print(
-            "Temporary membership records cleaned up."
-        )
-
-    print(
-        "Membership foundation test passed successfully."
+@pytest.mark.asyncio
+async def test_invalid_membership_role_is_denied(monkeypatch) -> None:
+    membership = SimpleNamespace(
+        id="membership-1",
+        organization_id="org-1",
+        user_id="user-1",
+        role="root",
+        is_active=True,
+    )
+    monkeypatch.setattr(
+        dependencies,
+        "MembershipRepository",
+        lambda session: FakeMembershipRepository(membership),
     )
 
-
-def main() -> None:
-    asyncio.run(main_async())
-
-
-if __name__ == "__main__":
-    main()
-
-
-# uv run python -m tests.test_membership_foundation
+    with pytest.raises(AuthorizationError):
+        await dependencies.get_organization_access(
+            identity=RequestIdentity(
+                organization_id="org-1",
+                user_id="user-1",
+                token_id="token-1",
+            ),
+            session=object(),
+        )

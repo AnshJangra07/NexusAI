@@ -10,7 +10,6 @@ from backend.app.core.exceptions import (
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
 
-
 logger = get_logger(__name__)
 
 
@@ -43,9 +42,7 @@ class HTMLDocumentLoader(BaseDocumentLoader):
             body = soup.body or soup
             documents: list[Document] = []
             tables = [
-                table
-                for table in body.find_all("table")
-                if table.find_parent("table") is None
+                table for table in body.find_all("table") if table.find_parent("table") is None
             ]
             for table_index, table in enumerate(tables, start=1):
                 documents.extend(
@@ -102,20 +99,14 @@ class HTMLDocumentLoader(BaseDocumentLoader):
         table_index: int,
         page_title: str,
     ) -> list[Document]:
-        rows = [
-            row
-            for row in table.find_all("tr")
-            if row.find_parent("table") is table
-        ]
+        rows = [row for row in table.find_all("tr") if row.find_parent("table") is table]
         if not rows:
             return []
 
         header_cells = rows[0].find_all(["th", "td"], recursive=False)
         has_header = len(rows) > 1
         column_names = (
-            [cell.get_text(" ", strip=True) for cell in header_cells]
-            if has_header
-            else []
+            [cell.get_text(" ", strip=True) for cell in header_cells] if has_header else []
         )
         data_rows = rows[1:] if has_header else rows
         first_row_number = 2 if has_header else 1

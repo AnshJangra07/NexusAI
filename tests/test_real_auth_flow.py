@@ -1,5 +1,6 @@
-import asyncio
 from uuid import uuid4
+
+import pytest
 
 from backend.app.auth.service import AuthenticationService
 from backend.app.core.exceptions import (
@@ -23,13 +24,12 @@ async def expect_error(
         print(message)
         return
 
-    raise AssertionError(
-        f"Expected {expected_error_type.__name__}, "
-        "but no error was raised."
-    )
+    raise AssertionError(f"Expected {expected_error_type.__name__}, but no error was raised.")
 
 
-async def main_async() -> None:
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_real_authentication_flow(database_integration) -> None:
     print("=== REAL AUTHENTICATION FLOW TEST ===")
 
     session_factory = get_session_factory()
@@ -159,13 +159,3 @@ async def main_async() -> None:
         print("Cleanup confirmed.")
 
     print("Real authentication flow test passed successfully.")
-
-
-def main() -> None:
-    asyncio.run(main_async())
-
-
-if __name__ == "__main__":
-    main()
-
-# uv run python -m tests.test_real_auth_flow

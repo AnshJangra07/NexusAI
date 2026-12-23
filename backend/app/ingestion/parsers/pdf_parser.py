@@ -4,7 +4,6 @@ from backend.app.core.exceptions import DocumentParsingError
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.parsers.base import BaseDocumentParser
 
-
 logger = get_logger(__name__)
 
 
@@ -13,9 +12,7 @@ class PDFDocumentParser(BaseDocumentParser):
 
     def parse(self, documents: list[Document]) -> list[Document]:
         if not documents:
-            raise DocumentParsingError(
-                message="No loaded PDF pages were provided."
-            )
+            raise DocumentParsingError(message="No loaded PDF pages were provided.")
 
         logger.info(
             "pdf_parsing_started",
@@ -35,12 +32,7 @@ class PDFDocumentParser(BaseDocumentParser):
             text = document.page_content or ""
 
             # Basic structural normalization only.
-            text = (
-                text.replace("\x00", "")
-                .replace("\r\n", "\n")
-                .replace("\r", "\n")
-                .strip()
-            )
+            text = text.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").strip()
 
             is_empty = not bool(text)
 
@@ -70,16 +62,12 @@ class PDFDocumentParser(BaseDocumentParser):
 
         if empty_page_count == len(parsed_documents):
             raise DocumentParsingError(
-                message=(
-                    "No extractable text was found after PDF text extraction "
-                    "and OCR."
-                ),
+                message=("No extractable text was found after PDF text extraction and OCR."),
                 details={
                     "page_count": len(parsed_documents),
                     "empty_page_count": empty_page_count,
                     "ocr_page_count": sum(
-                        bool(document.metadata.get("ocr_used"))
-                        for document in parsed_documents
+                        bool(document.metadata.get("ocr_used")) for document in parsed_documents
                     ),
                 },
             )
@@ -91,6 +79,6 @@ class PDFDocumentParser(BaseDocumentParser):
         )
 
         return parsed_documents
-    
+
 
 # uv run python -c "from pathlib import Path; from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader; from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser; loaded = PDFDocumentLoader().load_directory(Path('docs')); parsed = PDFDocumentParser().parse(loaded.documents); print('Parsed pages:', len(parsed)); print('Empty pages:', sum(d.metadata['is_empty'] for d in parsed)); print('First page length:', parsed[0].metadata['content_length']); print(parsed[0].page_content[:1000])"

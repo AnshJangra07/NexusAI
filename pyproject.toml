@@ -39,9 +39,49 @@ dependencies = [
     "python-multipart>=0.0.37",
 ]
 
-[project.scripts]
-nexus-ai = "nexus_ai:main"
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+    "integration",
+    "ml",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+"backend/app/api/auth_schemas.py" = ["S105"]
+"backend/app/auth/jwt.py" = ["S106"]
+"backend/app/core/exceptions.py" = ["E501"]
+"backend/app/core/logging.py" = ["E501"]
+"backend/app/database/session.py" = ["E501"]
+"backend/app/embeddings/base.py" = ["E501"]
+"backend/app/ingestion/loaders/pdf_loader.py" = ["E501"]
+"backend/app/ingestion/parsers/base.py" = ["E501"]
+"backend/app/ingestion/parsers/pdf_parser.py" = ["E501"]
+"backend/app/ingestion/processors/chunker.py" = ["E501"]
+"backend/app/ingestion/processors/text_cleaner.py" = ["E501"]

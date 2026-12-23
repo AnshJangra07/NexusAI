@@ -12,7 +12,6 @@ from backend.app.core.exceptions import (
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
 
-
 logger = get_logger(__name__)
 
 
@@ -95,11 +94,7 @@ class DOCXDocumentLoader(BaseDocumentLoader):
             return []
 
         has_header = len(table.rows) > 1
-        headers = (
-            [cell.text.strip() for cell in table.rows[0].cells]
-            if has_header
-            else []
-        )
+        headers = [cell.text.strip() for cell in table.rows[0].cells] if has_header else []
         data_rows = table.rows[1:] if has_header else table.rows
         first_row_number = 2 if has_header else 1
         documents: list[Document] = []

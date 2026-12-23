@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -15,7 +15,7 @@ from backend.app.database.models.membership import (
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class AuthRepository:
@@ -26,9 +26,7 @@ class AuthRepository:
         self,
         slug: str,
     ) -> OrganizationRecord | None:
-        statement = select(OrganizationRecord).where(
-            OrganizationRecord.slug == slug
-        )
+        statement = select(OrganizationRecord).where(OrganizationRecord.slug == slug)
 
         result = await self.session.execute(statement)
 
@@ -38,16 +36,9 @@ class AuthRepository:
         self,
         organization_id: str,
     ) -> OrganizationRecord | None:
-        statement = select(
-            OrganizationRecord
-        ).where(
-            OrganizationRecord.id
-            == organization_id
-        )
+        statement = select(OrganizationRecord).where(OrganizationRecord.id == organization_id)
 
-        result = await self.session.execute(
-            statement
-        )
+        result = await self.session.execute(statement)
 
         return result.scalar_one_or_none()
 
@@ -71,9 +62,7 @@ class AuthRepository:
         self,
         email: str,
     ) -> UserRecord | None:
-        statement = select(UserRecord).where(
-            UserRecord.email == email
-        )
+        statement = select(UserRecord).where(UserRecord.email == email)
 
         result = await self.session.execute(statement)
 
@@ -83,9 +72,7 @@ class AuthRepository:
         self,
         user_id: str,
     ) -> UserRecord | None:
-        statement = select(UserRecord).where(
-            UserRecord.id == user_id
-        )
+        statement = select(UserRecord).where(UserRecord.id == user_id)
 
         result = await self.session.execute(statement)
 
@@ -101,16 +88,10 @@ class AuthRepository:
             select(UserRecord, OrganizationRecord)
             .join(
                 OrganizationRecord,
-                UserRecord.organization_id
-                == OrganizationRecord.id,
+                UserRecord.organization_id == OrganizationRecord.id,
             )
-            .where(
-                UserRecord.id == user_id
-            )
-            .where(
-                UserRecord.organization_id
-                == organization_id
-            )
+            .where(UserRecord.id == user_id)
+            .where(UserRecord.organization_id == organization_id)
         )
 
         result = await self.session.execute(statement)
@@ -199,10 +180,7 @@ class AuthRepository:
     ) -> RefreshTokenRecord | None:
         statement = (
             select(RefreshTokenRecord)
-            .where(
-                RefreshTokenRecord.token_hash
-                == token_hash
-            )
+            .where(RefreshTokenRecord.token_hash == token_hash)
             .with_for_update()
         )
 
@@ -224,45 +202,29 @@ class AuthRepository:
         user_id: str,
         organization_id: str,
     ) -> None:
-        token_statement = select(
-            RefreshTokenRecord
-        ).where(
-            RefreshTokenRecord.user_id == user_id
-        )
+        token_statement = select(RefreshTokenRecord).where(RefreshTokenRecord.user_id == user_id)
 
-        token_result = await self.session.execute(
-            token_statement
-        )
+        token_result = await self.session.execute(token_statement)
 
         for token in token_result.scalars().all():
             await self.session.delete(token)
 
-        user_statement = select(UserRecord).where(
-            UserRecord.id == user_id
-        )
+        user_statement = select(UserRecord).where(UserRecord.id == user_id)
 
-        user_result = await self.session.execute(
-            user_statement
-        )
+        user_result = await self.session.execute(user_statement)
 
         user = user_result.scalar_one_or_none()
 
         if user is not None:
             await self.session.delete(user)
 
-        organization_statement = select(
-            OrganizationRecord
-        ).where(
+        organization_statement = select(OrganizationRecord).where(
             OrganizationRecord.id == organization_id
         )
 
-        organization_result = await self.session.execute(
-            organization_statement
-        )
+        organization_result = await self.session.execute(organization_statement)
 
-        organization = (
-            organization_result.scalar_one_or_none()
-        )
+        organization = organization_result.scalar_one_or_none()
 
         if organization is not None:
             await self.session.delete(organization)

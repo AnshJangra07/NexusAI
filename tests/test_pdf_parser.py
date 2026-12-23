@@ -1,39 +1,21 @@
-from pathlib import Path
+import pytest
+from langchain_core.documents import Document
 
+from backend.app.core.exceptions import DocumentParsingError
 from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader
 from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser
 
 
-def main() -> None:
-    loader = PDFDocumentLoader()
-    parser = PDFDocumentParser()
+def test_pdf_parser_normalizes_loaded_pages(sample_pdf) -> None:
+    loaded = PDFDocumentLoader().load(sample_pdf)
+    parsed = PDFDocumentParser().parse(loaded)
 
-    loaded_result = loader.load_directory(
-        Path("docs"),
-        continue_on_error=True,
-    )
-
-    parsed_documents = parser.parse(loaded_result.documents)
-
-    print("\n=== PDF PARSER TEST ===")
-    print("Loaded PDFs:", len(loaded_result.loaded_sources))
-    print("Parsed pages:", len(parsed_documents))
-    print(
-        "Empty pages:",
-        sum(document.metadata["is_empty"] for document in parsed_documents),
-    )
-
-    first_page = parsed_documents[0]
-
-    print("\n=== FIRST PAGE METADATA ===")
-    print(first_page.metadata)
-
-    print("\n=== FIRST PAGE PARSED TEXT ===")
-    print(first_page.page_content[:1500])
+    assert len(parsed) == 2
+    assert all(page.metadata["parser"] == "pypdf" for page in parsed)
+    assert all(page.metadata["is_empty"] is False for page in parsed)
+    assert parsed[0].metadata["content_length"] == len(parsed[0].page_content)
 
 
-if __name__ == "__main__":
-    main()
-
-
-# uv run python -m tests.test_pdf_parser
+def test_pdf_parser_rejects_pages_without_text() -> None:
+    with pytest.raises(DocumentParsingError):
+        PDFDocumentParser().parse([Document(page_content=" \x00 ", metadata={"ocr_used": False})])

@@ -7,285 +7,267 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
+import pymupdf
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
 from PIL import Image
-import pymupdf
 
 from backend.app.core.config import settings
 from backend.app.core.exceptions import (
-   AppError,
-   DocumentNotFoundError,
-   DocumentParsingError,
-   UnsupportedDocumentTypeError,
+    AppError,
+    DocumentNotFoundError,
+    DocumentParsingError,
+    UnsupportedDocumentTypeError,
 )
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
 from backend.app.ingestion.ocr import extract_text_from_image
-
 
 logger = get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class PDFLoadFailure:
-   source: str
-   code: str
-   message: str
+    source: str
+    code: str
+    message: str
 
 
 @dataclass(slots=True)
 class PDFBatchLoadResult:
-   documents: list[Document] = field(default_factory=list)
-   loaded_sources: list[str] = field(default_factory=list)
-   failures: list[PDFLoadFailure] = field(default_factory=list)
+    documents: list[Document] = field(default_factory=list)
+    loaded_sources: list[str] = field(default_factory=list)
+    failures: list[PDFLoadFailure] = field(default_factory=list)
 
 
 class PDFDocumentLoader(BaseDocumentLoader):
-   """Load one or multiple PDFs as page-wise LangChain Documents."""
+    """Load one or multiple PDFs as page-wise LangChain Documents."""
 
-   def load(self, source: Path) -> list[Document]:
-      """Load one PDF file."""
+    def load(self, source: Path) -> list[Document]:
+        """Load one PDF file."""
 
-      source = source.expanduser().resolve()
+        source = source.expanduser().resolve()
 
-      if not source.exists() or not source.is_file():
-         raise DocumentNotFoundError(details={"path": str(source)})
+        if not source.exists() or not source.is_file():
+            raise DocumentNotFoundError(details={"path": str(source)})
 
-      if source.suffix.lower() != ".pdf":
-         raise UnsupportedDocumentTypeError(
-               details={
-                  "path": str(source),
-                  "extension": source.suffix,
-               }
-         )
+        if source.suffix.lower() != ".pdf":
+            raise UnsupportedDocumentTypeError(
+                details={
+                    "path": str(source),
+                    "extension": source.suffix,
+                }
+            )
 
-      logger.info("pdf_loading_started", filename=source.name)
+        logger.info("pdf_loading_started", filename=source.name)
 
-      try:
-         file_hash = self._calculate_sha256(source)
-         documents = PyPDFLoader(str(source)).load()
+        try:
+            file_hash = self._calculate_sha256(source)
+            documents = PyPDFLoader(str(source)).load()
 
-         if not documents:
-               raise DocumentParsingError(
-                  message="No pages could be extracted from the PDF.",
-                  details={"path": str(source)},
-               )
+            if not documents:
+                raise DocumentParsingError(
+                    message="No pages could be extracted from the PDF.",
+                    details={"path": str(source)},
+                )
 
-      except AppError:
-         raise
+        except AppError:
+            raise
 
-      except Exception as exc:
-         raise DocumentParsingError(
-               details={
-                  "path": str(source),
-                  "error_type": type(exc).__name__,
-               }
-         ) from exc
+        except Exception as exc:
+            raise DocumentParsingError(
+                details={
+                    "path": str(source),
+                    "error_type": type(exc).__name__,
+                }
+            ) from exc
 
-      ocr_page_indexes = self._ocr_empty_pages(source, documents)
-      total_pages = len(documents)
+        ocr_page_indexes = self._ocr_empty_pages(source, documents)
+        total_pages = len(documents)
 
-      for page_index, document in enumerate(documents):
-         original_page_index = document.metadata.get("page", page_index)
-         source_page_index = (
-               original_page_index
-               if isinstance(original_page_index, int)
-               else page_index
-         )
-         page_number = (
-               source_page_index + 1
-         )
-         extraction_method = (
-               "tesseract_ocr"
-               if page_index in ocr_page_indexes
-               else "pypdf"
-         )
+        for page_index, document in enumerate(documents):
+            original_page_index = document.metadata.get("page", page_index)
+            source_page_index = (
+                original_page_index if isinstance(original_page_index, int) else page_index
+            )
+            page_number = source_page_index + 1
+            extraction_method = "tesseract_ocr" if page_index in ocr_page_indexes else "pypdf"
 
-         document.metadata.update(
-               {
-                  "document_id": file_hash,
-                  "page_id": f"{file_hash}:{page_number}",
-                  "source": str(source),
-                  "filename": source.name,
-                  "file_type": "pdf",
-                  "file_hash": file_hash,
-                  "file_size_bytes": source.stat().st_size,
-                  "page_number": page_number,
-                  "total_pages": total_pages,
-                  "source_type": "pdf_page",
-                  "extraction_method": extraction_method,
-                  "ocr_used": extraction_method == "tesseract_ocr",
-               }
-         )
+            document.metadata.update(
+                {
+                    "document_id": file_hash,
+                    "page_id": f"{file_hash}:{page_number}",
+                    "source": str(source),
+                    "filename": source.name,
+                    "file_type": "pdf",
+                    "file_hash": file_hash,
+                    "file_size_bytes": source.stat().st_size,
+                    "page_number": page_number,
+                    "total_pages": total_pages,
+                    "source_type": "pdf_page",
+                    "extraction_method": extraction_method,
+                    "ocr_used": extraction_method == "tesseract_ocr",
+                }
+            )
 
-      logger.info(
-         "pdf_loading_completed",
-         filename=source.name,
-         document_id=file_hash,
-         page_count=total_pages,
-      )
+        logger.info(
+            "pdf_loading_completed",
+            filename=source.name,
+            document_id=file_hash,
+            page_count=total_pages,
+        )
 
-      return documents
+        return documents
 
-   @staticmethod
-   def _ocr_empty_pages(
-      source: Path,
-      documents: list[Document],
-   ) -> set[int]:
-      empty_page_indexes = {
+    @staticmethod
+    def _ocr_empty_pages(
+        source: Path,
+        documents: list[Document],
+    ) -> set[int]:
+        empty_page_indexes = {
             index
             for index, document in enumerate(documents)
             if not (document.page_content or "").strip()
-      }
-      if not empty_page_indexes:
-         return set()
+        }
+        if not empty_page_indexes:
+            return set()
 
-      try:
-         with pymupdf.open(str(source)) as pdf:
-               for page_index in empty_page_indexes:
-                  original_page_index = documents[page_index].metadata.get(
-                     "page",
-                     page_index,
-                  )
-                  source_page_index = (
-                     original_page_index
-                     if isinstance(original_page_index, int)
-                     else page_index
-                  )
-                  if source_page_index >= len(pdf):
-                     raise DocumentParsingError(
-                        message="The PDF page could not be rendered for OCR.",
-                        details={
-                           "path": str(source),
-                           "page_number": source_page_index + 1,
-                        },
-                     )
-
-                  pixmap = pdf.load_page(source_page_index).get_pixmap(
-                     dpi=settings.ocr_dpi,
-                     alpha=False,
-                  )
-                  with Image.open(BytesIO(pixmap.tobytes("png"))) as image:
-                     image.load()
-                     documents[page_index].page_content = (
-                        extract_text_from_image(
-                           image,
-                           source=f"{source}#page={source_page_index + 1}",
+        try:
+            with pymupdf.open(str(source)) as pdf:
+                for page_index in empty_page_indexes:
+                    original_page_index = documents[page_index].metadata.get(
+                        "page",
+                        page_index,
+                    )
+                    source_page_index = (
+                        original_page_index if isinstance(original_page_index, int) else page_index
+                    )
+                    if source_page_index >= len(pdf):
+                        raise DocumentParsingError(
+                            message="The PDF page could not be rendered for OCR.",
+                            details={
+                                "path": str(source),
+                                "page_number": source_page_index + 1,
+                            },
                         )
-                     )
-      except AppError:
-         raise
-      except Exception as exc:
-         raise DocumentParsingError(
-               message="Scanned PDF pages could not be rendered for OCR.",
-               details={
-                  "path": str(source),
-                  "error_type": type(exc).__name__,
-               },
-         ) from exc
 
-      return empty_page_indexes
+                    pixmap = pdf.load_page(source_page_index).get_pixmap(
+                        dpi=settings.ocr_dpi,
+                        alpha=False,
+                    )
+                    with Image.open(BytesIO(pixmap.tobytes("png"))) as image:
+                        image.load()
+                        documents[page_index].page_content = extract_text_from_image(
+                            image,
+                            source=f"{source}#page={source_page_index + 1}",
+                        )
+        except AppError:
+            raise
+        except Exception as exc:
+            raise DocumentParsingError(
+                message="Scanned PDF pages could not be rendered for OCR.",
+                details={
+                    "path": str(source),
+                    "error_type": type(exc).__name__,
+                },
+            ) from exc
 
-   def load_many(
-      self,
-      sources: Iterable[Path],
-      *,
-      continue_on_error: bool = False,
-   ) -> PDFBatchLoadResult:
-      """Load multiple PDF files and combine their page documents."""
+        return empty_page_indexes
 
-      unique_sources = sorted(
-         {
-               Path(source).expanduser().resolve()
-               for source in sources
-         },
-         key=lambda path: str(path).lower(),
-      )
+    def load_many(
+        self,
+        sources: Iterable[Path],
+        *,
+        continue_on_error: bool = False,
+    ) -> PDFBatchLoadResult:
+        """Load multiple PDF files and combine their page documents."""
 
-      if not unique_sources:
-         raise DocumentNotFoundError(
-               message="No PDF files were provided."
-         )
+        unique_sources = sorted(
+            {Path(source).expanduser().resolve() for source in sources},
+            key=lambda path: str(path).lower(),
+        )
 
-      result = PDFBatchLoadResult()
+        if not unique_sources:
+            raise DocumentNotFoundError(message="No PDF files were provided.")
 
-      for source in unique_sources:
-         try:
-               documents = self.load(source)
+        result = PDFBatchLoadResult()
 
-               result.documents.extend(documents)
-               result.loaded_sources.append(str(source))
+        for source in unique_sources:
+            try:
+                documents = self.load(source)
 
-         except AppError as exc:
-               logger.error(
-                  "pdf_loading_failed",
-                  source=str(source),
-                  error_code=exc.code,
-                  error_message=exc.message,
-               )
+                result.documents.extend(documents)
+                result.loaded_sources.append(str(source))
 
-               result.failures.append(
-                  PDFLoadFailure(
-                     source=str(source),
-                     code=exc.code,
-                     message=exc.message,
-                  )
-               )
+            except AppError as exc:
+                logger.error(
+                    "pdf_loading_failed",
+                    source=str(source),
+                    error_code=exc.code,
+                    error_message=exc.message,
+                )
 
-               if not continue_on_error:
-                  raise
+                result.failures.append(
+                    PDFLoadFailure(
+                        source=str(source),
+                        code=exc.code,
+                        message=exc.message,
+                    )
+                )
 
-      logger.info(
-         "pdf_batch_loading_completed",
-         loaded_file_count=len(result.loaded_sources),
-         failed_file_count=len(result.failures),
-         total_page_count=len(result.documents),
-      )
+                if not continue_on_error:
+                    raise
 
-      return result
+        logger.info(
+            "pdf_batch_loading_completed",
+            loaded_file_count=len(result.loaded_sources),
+            failed_file_count=len(result.failures),
+            total_page_count=len(result.documents),
+        )
 
-   def load_directory(
-      self,
-      directory: Path,
-      *,
-      recursive: bool = False,
-      continue_on_error: bool = False,
-   ) -> PDFBatchLoadResult:
-      """Load all PDF files from a directory."""
+        return result
 
-      directory = directory.expanduser().resolve()
+    def load_directory(
+        self,
+        directory: Path,
+        *,
+        recursive: bool = False,
+        continue_on_error: bool = False,
+    ) -> PDFBatchLoadResult:
+        """Load all PDF files from a directory."""
 
-      if not directory.exists() or not directory.is_dir():
-         raise DocumentNotFoundError(
-               message="The PDF directory was not found.",
-               details={"path": str(directory)},
-         )
+        directory = directory.expanduser().resolve()
 
-      pattern = "**/*.pdf" if recursive else "*.pdf"
-      pdf_files = list(directory.glob(pattern))
+        if not directory.exists() or not directory.is_dir():
+            raise DocumentNotFoundError(
+                message="The PDF directory was not found.",
+                details={"path": str(directory)},
+            )
 
-      if not pdf_files:
-         raise DocumentNotFoundError(
-               message="No PDF files were found in the directory.",
-               details={"path": str(directory)},
-         )
+        pattern = "**/*.pdf" if recursive else "*.pdf"
+        pdf_files = list(directory.glob(pattern))
 
-      return self.load_many(
-         pdf_files,
-         continue_on_error=continue_on_error,
-      )
+        if not pdf_files:
+            raise DocumentNotFoundError(
+                message="No PDF files were found in the directory.",
+                details={"path": str(directory)},
+            )
 
-   @staticmethod
-   def _calculate_sha256(source: Path) -> str:
-      """Generate a stable unique hash for a PDF file."""
+        return self.load_many(
+            pdf_files,
+            continue_on_error=continue_on_error,
+        )
 
-      digest = sha256()
+    @staticmethod
+    def _calculate_sha256(source: Path) -> str:
+        """Generate a stable unique hash for a PDF file."""
 
-      with source.open("rb") as file:
-         while chunk := file.read(1024 * 1024):
-               digest.update(chunk)
+        digest = sha256()
 
-      return digest.hexdigest()
-   
-   # uv run python -c "from pathlib import Path; from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader; result = PDFDocumentLoader().load_directory(Path('docs'), continue_on_error=True); print('PDFs loaded:', len(result.loaded_sources)); print('Pages loaded:', len(result.documents)); print('Failures:', len(result.failures)); print(result.documents[0].metadata if result.documents else 'No pages loaded')"
+        with source.open("rb") as file:
+            while chunk := file.read(1024 * 1024):
+                digest.update(chunk)
+
+        return digest.hexdigest()
+
+    # uv run python -c "from pathlib import Path; from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader; result = PDFDocumentLoader().load_directory(Path('docs'), continue_on_error=True); print('PDFs loaded:', len(result.loaded_sources)); print('Pages loaded:', len(result.documents)); print('Failures:', len(result.failures)); print(result.documents[0].metadata if result.documents else 'No pages loaded')"

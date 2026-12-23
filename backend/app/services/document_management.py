@@ -113,31 +113,17 @@ class DocumentManagementService:
 
         return DocumentView(
             id=document.id,
-            knowledge_base_id=(
-                document.knowledge_base_id
-            ),
+            knowledge_base_id=(document.knowledge_base_id),
             filename=document.filename,
             status=document.status,
-            file_size_bytes=(
-                document.file_size_bytes
-            ),
+            file_size_bytes=(document.file_size_bytes),
             total_pages=document.total_pages,
             chunk_count=document.chunk_count,
-            embedding_provider=(
-                document.embedding_provider
-            ),
-            embedding_model=(
-                document.embedding_model
-            ),
-            embedding_dimension=(
-                document.embedding_dimension
-            ),
-            vector_store_provider=(
-                document.vector_store_provider
-            ),
-            error_message=(
-                document.error_message
-            ),
+            embedding_provider=(document.embedding_provider),
+            embedding_model=(document.embedding_model),
+            embedding_dimension=(document.embedding_dimension),
+            vector_store_provider=(document.vector_store_provider),
+            error_message=(document.error_message),
             created_at=document.created_at,
             updated_at=document.updated_at,
         )
@@ -162,37 +148,24 @@ class DocumentManagementService:
         normalized_knowledge_base_id = None
 
         if knowledge_base_id is not None:
-            normalized_knowledge_base_id = (
-                knowledge_base_id.strip()
-            )
+            normalized_knowledge_base_id = knowledge_base_id.strip()
 
-        documents = (
-            await self.repository.list_documents(
-                organization_id=organization_id,
-                user_id=user_id,
-                knowledge_base_id=(
-                    normalized_knowledge_base_id
-                ),
-                offset=offset,
-                limit=limit,
-            )
+        documents = await self.repository.list_documents(
+            organization_id=organization_id,
+            user_id=user_id,
+            knowledge_base_id=(normalized_knowledge_base_id),
+            offset=offset,
+            limit=limit,
         )
 
-        total = (
-            await self.repository.count_documents(
-                organization_id=organization_id,
-                user_id=user_id,
-                knowledge_base_id=(
-                    normalized_knowledge_base_id
-                ),
-            )
+        total = await self.repository.count_documents(
+            organization_id=organization_id,
+            user_id=user_id,
+            knowledge_base_id=(normalized_knowledge_base_id),
         )
 
         return DocumentListResult(
-            documents=tuple(
-                self._to_view(document)
-                for document in documents
-            ),
+            documents=tuple(self._to_view(document) for document in documents),
             total=total,
             offset=offset,
             limit=limit,
@@ -214,12 +187,10 @@ class DocumentManagementService:
         authenticated organization and user.
         """
 
-        document = (
-            await self.repository.get_by_id(
-                document_id=document_id,
-                organization_id=organization_id,
-                user_id=user_id,
-            )
+        document = await self.repository.get_by_id(
+            document_id=document_id,
+            organization_id=organization_id,
+            user_id=user_id,
         )
 
         if document is None:
@@ -229,9 +200,7 @@ class DocumentManagementService:
                 }
             )
 
-        return self._to_view(
-            document
-        )
+        return self._to_view(document)
 
     # ---------------------------------------------------------
     # Delete document
@@ -259,13 +228,10 @@ class DocumentManagementService:
         7. Commit transaction.
         """
 
-        document = (
-            await self.repository
-            .get_by_id_for_update(
-                document_id=document_id,
-                organization_id=organization_id,
-                user_id=user_id,
-            )
+        document = await self.repository.get_by_id_for_update(
+            document_id=document_id,
+            organization_id=organization_id,
+            user_id=user_id,
         )
 
         if document is None:
@@ -280,12 +246,10 @@ class DocumentManagementService:
             # Load vector IDs while MySQL references still exist
             # -------------------------------------------------
 
-            vector_ids = (
-                await self.repository.list_vector_ids(
-                    document_id=document_id,
-                    organization_id=organization_id,
-                    user_id=user_id,
-                )
+            vector_ids = await self.repository.list_vector_ids(
+                document_id=document_id,
+                organization_id=organization_id,
+                user_id=user_id,
             )
 
             # -------------------------------------------------
@@ -320,21 +284,16 @@ class DocumentManagementService:
             # the existing ON DELETE CASCADE relationship.
             # -------------------------------------------------
 
-            deleted = (
-                await self.repository
-                .delete_document_record(
-                    document_id=document_id,
-                    organization_id=organization_id,
-                    user_id=user_id,
-                )
+            deleted = await self.repository.delete_document_record(
+                document_id=document_id,
+                organization_id=organization_id,
+                user_id=user_id,
             )
 
             if not deleted:
                 raise DocumentNotFoundError(
                     details={
-                        "document_id": (
-                            document_id
-                        ),
+                        "document_id": (document_id),
                     }
                 )
 
@@ -364,8 +323,6 @@ class DocumentManagementService:
             raise DocumentDeletionError(
                 details={
                     "document_id": document_id,
-                    "error_type": (
-                        type(exc).__name__
-                    ),
+                    "error_type": (type(exc).__name__),
                 }
             ) from None

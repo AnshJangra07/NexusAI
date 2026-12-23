@@ -14,14 +14,10 @@ class PasswordService:
         password: str,
     ) -> None:
         if len(password) < 12:
-            raise AuthenticationError(
-                message="Password must be at least 12 characters long."
-            )
+            raise AuthenticationError(message="Password must be at least 12 characters long.")
 
         if len(password) > 128:
-            raise AuthenticationError(
-                message="Password must not exceed 128 characters."
-            )
+            raise AuthenticationError(message="Password must not exceed 128 characters.")
 
     def hash_password(
         self,

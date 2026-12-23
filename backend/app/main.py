@@ -1,5 +1,5 @@
 from backend.app.api.app import (
-   create_app,
+    create_app,
 )
 
 app = create_app()

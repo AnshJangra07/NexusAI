@@ -19,13 +19,13 @@ Follow these rules strictly:
 
 
 def build_grounded_user_prompt(
-   *,
-   question: str,
-   context: str,
+    *,
+    question: str,
+    context: str,
 ) -> str:
-   """Build the user prompt sent to the language model."""
+    """Build the user prompt sent to the language model."""
 
-   return f"""
+    return f"""
 QUESTION
 
 {question}

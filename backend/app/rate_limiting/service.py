@@ -15,7 +15,6 @@ from backend.app.rate_limiting.exceptions import (
     RateLimitBackendError,
 )
 
-
 logger = get_logger(__name__)
 
 
@@ -81,9 +80,7 @@ class RedisRateLimiter:
     ) -> None:
         self.client = client
 
-        self.key_prefix = (
-            key_prefix
-        )
+        self.key_prefix = key_prefix
 
         self.enabled = enabled
         self.fail_open = fail_open
@@ -114,11 +111,7 @@ class RedisRateLimiter:
         inside Redis key names.
         """
 
-        return sha256(
-            identifier.encode(
-                "utf-8"
-            )
-        ).hexdigest()
+        return sha256(identifier.encode("utf-8")).hexdigest()
 
     # ---------------------------------------------------------
     # Redis key
@@ -140,29 +133,13 @@ class RedisRateLimiter:
         prefix:scope:identifier_hash:bucket
         """
 
-        effective_timestamp = (
-            timestamp
-            if timestamp is not None
-            else int(time())
-        )
+        effective_timestamp = timestamp if timestamp is not None else int(time())
 
-        bucket = (
-            effective_timestamp
-            // window_seconds
-        )
+        bucket = effective_timestamp // window_seconds
 
-        identifier_hash = (
-            self._identifier_hash(
-                identifier
-            )
-        )
+        identifier_hash = self._identifier_hash(identifier)
 
-        return (
-            f"{self.key_prefix}:"
-            f"{scope}:"
-            f"{identifier_hash}:"
-            f"{bucket}"
-        )
+        return f"{self.key_prefix}:{scope}:{identifier_hash}:{bucket}"
 
     # ---------------------------------------------------------
     # Rate-limit check
@@ -181,15 +158,10 @@ class RedisRateLimiter:
         """
 
         if limit < 1:
-            raise ValueError(
-                "limit must be at least 1."
-            )
+            raise ValueError("limit must be at least 1.")
 
         if window_seconds < 1:
-            raise ValueError(
-                "window_seconds must be "
-                "at least 1."
-            )
+            raise ValueError("window_seconds must be at least 1.")
 
         # -----------------------------------------------------
         # Feature disabled
@@ -201,43 +173,28 @@ class RedisRateLimiter:
                 limit=limit,
                 remaining=limit,
                 retry_after=0,
-                reset_after=(
-                    window_seconds
-                ),
+                reset_after=(window_seconds),
                 current=0,
             )
 
-        current_timestamp = int(
-            time()
-        )
+        current_timestamp = int(time())
 
         # -----------------------------------------------------
         # Calculate the end of the current fixed window
         # -----------------------------------------------------
 
-        bucket_end = (
-            (
-                current_timestamp
-                // window_seconds
-            )
-            + 1
-        ) * window_seconds
+        bucket_end = ((current_timestamp // window_seconds) + 1) * window_seconds
 
         seconds_until_reset = max(
-            bucket_end
-            - current_timestamp,
+            bucket_end - current_timestamp,
             1,
         )
 
         key = self.build_key(
             scope=scope,
             identifier=identifier,
-            window_seconds=(
-                window_seconds
-            ),
-            timestamp=(
-                current_timestamp
-            ),
+            window_seconds=(window_seconds),
+            timestamp=(current_timestamp),
         )
 
         # -----------------------------------------------------
@@ -252,9 +209,7 @@ class RedisRateLimiter:
                 seconds_until_reset,
             )
 
-            current = int(
-                result[0]
-            )
+            current = int(result[0])
 
             ttl = max(
                 int(result[1]),
@@ -269,12 +224,8 @@ class RedisRateLimiter:
             logger.error(
                 "rate_limit_backend_failed",
                 scope=scope,
-                error_type=(
-                    type(exc).__name__
-                ),
-                fail_open=(
-                    self.fail_open
-                ),
+                error_type=(type(exc).__name__),
+                fail_open=(self.fail_open),
             )
 
             # -------------------------------------------------
@@ -287,9 +238,7 @@ class RedisRateLimiter:
                     limit=limit,
                     remaining=limit,
                     retry_after=0,
-                    reset_after=(
-                        window_seconds
-                    ),
+                    reset_after=(window_seconds),
                     current=0,
                     backend_available=False,
                 )
@@ -301,9 +250,7 @@ class RedisRateLimiter:
             raise RateLimitBackendError(
                 details={
                     "scope": scope,
-                    "error_type": (
-                        type(exc).__name__
-                    ),
+                    "error_type": (type(exc).__name__),
                 }
             ) from None
 
@@ -316,15 +263,9 @@ class RedisRateLimiter:
             0,
         )
 
-        allowed = (
-            current <= limit
-        )
+        allowed = current <= limit
 
-        retry_after = (
-            0
-            if allowed
-            else ttl
-        )
+        retry_after = 0 if allowed else ttl
 
         return RateLimitDecision(
             allowed=allowed,
@@ -355,14 +296,10 @@ class RedisRateLimiter:
         key = self.build_key(
             scope=scope,
             identifier=identifier,
-            window_seconds=(
-                window_seconds
-            ),
+            window_seconds=(window_seconds),
         )
 
-        await self.client.delete(
-            key
-        )
+        await self.client.delete(key)
 
 
 # =============================================================
@@ -371,9 +308,7 @@ class RedisRateLimiter:
 
 _redis_client: Redis | None = None
 
-_rate_limiter: (
-    RedisRateLimiter | None
-) = None
+_rate_limiter: RedisRateLimiter | None = None
 
 
 def get_redis_client() -> Redis:
@@ -384,20 +319,12 @@ def get_redis_client() -> Redis:
     global _redis_client
 
     if _redis_client is None:
-        _redis_client = (
-            Redis.from_url(
-                settings.redis_url,
-                decode_responses=True,
-                socket_connect_timeout=(
-                    settings
-                    .redis_socket_connect_timeout_seconds
-                ),
-                socket_timeout=(
-                    settings
-                    .redis_socket_timeout_seconds
-                ),
-                health_check_interval=30,
-            )
+        _redis_client = Redis.from_url(
+            settings.redis_url,
+            decode_responses=True,
+            socket_connect_timeout=(settings.redis_socket_connect_timeout_seconds),
+            socket_timeout=(settings.redis_socket_timeout_seconds),
+            health_check_interval=30,
         )
 
     return _redis_client
@@ -411,24 +338,11 @@ def get_rate_limiter() -> RedisRateLimiter:
     global _rate_limiter
 
     if _rate_limiter is None:
-        _rate_limiter = (
-            RedisRateLimiter(
-                client=(
-                    get_redis_client()
-                ),
-                key_prefix=(
-                    settings
-                    .rate_limit_key_prefix
-                ),
-                enabled=(
-                    settings
-                    .rate_limit_enabled
-                ),
-                fail_open=(
-                    settings
-                    .rate_limit_fail_open
-                ),
-            )
+        _rate_limiter = RedisRateLimiter(
+            client=(get_redis_client()),
+            key_prefix=(settings.rate_limit_key_prefix),
+            enabled=(settings.rate_limit_enabled),
+            fail_open=(settings.rate_limit_fail_open),
         )
 
     return _rate_limiter

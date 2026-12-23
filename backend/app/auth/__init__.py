@@ -14,9 +14,9 @@ from backend.app.auth.passwords import (
     password_service,
 )
 from backend.app.auth.service import (
+    AuthenticationService,
     AuthResult,
     AuthUser,
-    AuthenticationService,
 )
 
 __all__ = [

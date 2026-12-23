@@ -1,6 +1,7 @@
-import asyncio
 from hashlib import sha256
 from uuid import uuid4
+
+import pytest
 
 from backend.app.database.enums import DocumentStatus
 from backend.app.database.repositories import (
@@ -13,7 +14,9 @@ from backend.app.database.session import (
 )
 
 
-async def main() -> None:
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_document_repository_crud(database_integration) -> None:
     unique_value = uuid4().hex
 
     organization_id = f"test-org-{unique_value[:8]}"
@@ -23,17 +26,10 @@ async def main() -> None:
     file_content = f"temporary-test-file-{unique_value}"
     file_hash = sha256(file_content.encode("utf-8")).hexdigest()
 
-    chunk_id = sha256(
-        f"temporary-test-chunk-{unique_value}".encode("utf-8")
-    ).hexdigest()
+    chunk_id = sha256(f"temporary-test-chunk-{unique_value}".encode()).hexdigest()
 
     vector_id = sha256(
-        (
-            f"{organization_id}:"
-            f"{user_id}:"
-            f"{knowledge_base_id}:"
-            f"{chunk_id}"
-        ).encode("utf-8")
+        (f"{organization_id}:{user_id}:{knowledge_base_id}:{chunk_id}").encode()
     ).hexdigest()
 
     session_factory = get_session_factory()
@@ -90,17 +86,12 @@ async def main() -> None:
                     user_id=user_id,
                     status=DocumentStatus.COMPLETED,
                     embedding_provider="huggingface",
-                    embedding_model=(
-                        "sentence-transformers/all-MiniLM-L6-v2"
-                    ),
+                    embedding_model=("sentence-transformers/all-MiniLM-L6-v2"),
                     embedding_dimension=384,
                     vector_store_provider="chroma",
                 )
 
-                assert (
-                    updated_document.status
-                    == DocumentStatus.COMPLETED.value
-                )
+                assert updated_document.status == DocumentStatus.COMPLETED.value
                 assert updated_document.chunk_count == 1
 
                 documents = await repository.list_documents(
@@ -161,9 +152,3 @@ async def main() -> None:
 
     finally:
         await close_database_connection()
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-
-# uv run python -m tests.test_document_repository

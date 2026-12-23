@@ -28,7 +28,6 @@ from backend.app.services.health_service import (
     HealthService,
 )
 
-
 router = APIRouter(
     prefix="/health",
     tags=["System"],
@@ -42,12 +41,9 @@ router = APIRouter(
 
 @router.get(
     "/live",
-    response_model=(
-        LivenessResponse
-    ),
+    response_model=(LivenessResponse),
 )
-async def liveness_check(
-) -> LivenessResponse:
+async def liveness_check() -> LivenessResponse:
     """
     Confirm that the FastAPI process is running.
 
@@ -57,12 +53,8 @@ async def liveness_check(
 
     return LivenessResponse(
         status="alive",
-        application=(
-            settings.app_name
-        ),
-        environment=(
-            settings.app_environment
-        ),
+        application=(settings.app_name),
+        environment=(settings.app_environment),
     )
 
 
@@ -73,45 +65,28 @@ async def liveness_check(
 
 @router.get(
     "/ready",
-    response_model=(
-        ReadinessResponse
-    ),
+    response_model=(ReadinessResponse),
     responses={
         status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "model": (
-                ReadinessResponse
-            ),
-            "description": (
-                "One or more required "
-                "dependencies are unavailable."
-            ),
+            "model": (ReadinessResponse),
+            "description": ("One or more required dependencies are unavailable."),
         },
     },
 )
 async def readiness_check(
     response: Response,
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
-    redis_client: Redis = Depends(
-        get_redis_client
-    ),
+    session: AsyncSession = Depends(get_database_session_dependency),
+    redis_client: Redis = Depends(get_redis_client),
 ) -> ReadinessResponse:
     """
     Confirm that infrastructure required
     by the application is available.
     """
 
-    result = (
-        await HealthService()
-        .check_readiness(
-            session=session,
-            redis_client=redis_client,
-            redis_required=(
-                settings
-                .rate_limit_enabled
-            ),
-        )
+    result = await HealthService().check_readiness(
+        session=session,
+        redis_client=redis_client,
+        redis_required=(settings.rate_limit_enabled),
     )
 
     # ---------------------------------------------------------
@@ -120,37 +95,14 @@ async def readiness_check(
     # ---------------------------------------------------------
 
     if not result.ready:
-        response.status_code = (
-            status
-            .HTTP_503_SERVICE_UNAVAILABLE
-        )
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
     return ReadinessResponse(
-        status=(
-            "ready"
-            if result.ready
-            else "not_ready"
-        ),
+        status=("ready" if result.ready else "not_ready"),
         checks=(
             ReadinessChecksResponse(
-                database=(
-                    DependencyHealthResponse(
-                        status=(
-                            result
-                            .database
-                            .status
-                        )
-                    )
-                ),
-                redis=(
-                    DependencyHealthResponse(
-                        status=(
-                            result
-                            .redis
-                            .status
-                        )
-                    )
-                ),
+                database=(DependencyHealthResponse(status=(result.database.status))),
+                redis=(DependencyHealthResponse(status=(result.redis.status))),
             )
         ),
     )

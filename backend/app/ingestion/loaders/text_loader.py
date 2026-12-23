@@ -7,7 +7,6 @@ from backend.app.core.exceptions import AppError, DocumentParsingError
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
 
-
 logger = get_logger(__name__)
 
 

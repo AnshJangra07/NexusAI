@@ -3,6 +3,8 @@ import inspect
 from pathlib import Path
 from uuid import uuid4
 
+import pytest
+
 from backend.app.database.repositories import DocumentRepository
 from backend.app.database.session import (
     close_database_connection,
@@ -16,8 +18,7 @@ from backend.app.ingestion.processors.text_cleaner import TextCleaner
 from backend.app.services import DocumentIngestionService
 from backend.app.vectorstores.factory import get_vector_store
 
-
-PDF_PATH = Path("docs/who_pen_guidelines.pdf")
+PDF_PATH = Path("data/samples/who_pen_guidelines.pdf")
 QUERY = "What treatment is recommended for high blood pressure?"
 
 
@@ -42,7 +43,7 @@ def run_similarity_search(
     query: str,
     k: int,
 ):
-    similarity_search = getattr(vector_store, "similarity_search")
+    similarity_search = vector_store.similarity_search
 
     try:
         return similarity_search(
@@ -77,11 +78,15 @@ async def close_resource(resource: object | None) -> None:
         await result
 
 
-async def main() -> None:
+@pytest.mark.integration
+@pytest.mark.ml
+@pytest.mark.asyncio
+async def test_real_document_ingestion(
+    database_integration,
+    ml_integration,
+) -> None:
     if not PDF_PATH.exists():
-        raise FileNotFoundError(
-            f"Test PDF was not found: {PDF_PATH}"
-        )
+        raise FileNotFoundError(f"Test PDF was not found: {PDF_PATH}")
 
     unique_value = uuid4().hex
 
@@ -159,10 +164,7 @@ async def main() -> None:
                 assert stored_document.status == "completed"
                 assert stored_document.total_pages == result.total_pages
                 assert stored_document.chunk_count == result.chunk_count
-                assert (
-                    stored_document.embedding_dimension
-                    == embedding_provider.embedding_dimension
-                )
+                assert stored_document.embedding_dimension == embedding_provider.embedding_dimension
 
                 retrieved_documents = await asyncio.to_thread(
                     run_similarity_search,
@@ -189,9 +191,7 @@ async def main() -> None:
                 print("Retrieved documents:", len(retrieved_documents))
 
                 print("\nTop result preview:")
-                print(
-                    retrieved_documents[0].page_content[:500]
-                )
+                print(retrieved_documents[0].page_content[:500])
 
                 await asyncio.to_thread(
                     vector_store.delete_chunks,
@@ -215,9 +215,7 @@ async def main() -> None:
                 created_document_id = None
 
                 print("Temporary MySQL record deleted.")
-                print(
-                    "Real document ingestion test passed successfully."
-                )
+                print("Real document ingestion test passed successfully.")
 
             finally:
                 if stored_vector_ids:
@@ -242,10 +240,3 @@ async def main() -> None:
     finally:
         await close_resource(vector_store)
         await close_database_connection()
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-
-
-# uv run python -m tests.test_real_document_ingestion

@@ -18,13 +18,10 @@ from backend.app.core.logging import (
     get_logger,
 )
 
-
 logger = get_logger(__name__)
 
 
-_REQUEST_ID_PATTERN = re.compile(
-    r"^[A-Za-z0-9._-]{8,128}$"
-)
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 
 
 class RequestSecurityMiddleware:
@@ -52,13 +49,9 @@ class RequestSecurityMiddleware:
     ) -> None:
         self.app = app
 
-        self.enable_hsts = (
-            enable_hsts
-        )
+        self.enable_hsts = enable_hsts
 
-        self.hsts_max_age_seconds = (
-            hsts_max_age_seconds
-        )
+        self.hsts_max_age_seconds = hsts_max_age_seconds
 
     # ---------------------------------------------------------
     # Request ID
@@ -75,22 +68,11 @@ class RequestSecurityMiddleware:
         Otherwise generate a new random request ID.
         """
 
-        headers = Headers(
-            scope=scope
-        )
+        headers = Headers(scope=scope)
 
-        supplied_request_id = (
-            headers.get(
-                "x-request-id"
-            )
-        )
+        supplied_request_id = headers.get("x-request-id")
 
-        if (
-            supplied_request_id
-            and _REQUEST_ID_PATTERN.fullmatch(
-                supplied_request_id
-            )
-        ):
+        if supplied_request_id and _REQUEST_ID_PATTERN.fullmatch(supplied_request_id):
             return supplied_request_id
 
         return uuid4().hex
@@ -103,16 +85,12 @@ class RequestSecurityMiddleware:
     def _get_client_ip(
         scope: Scope,
     ) -> str | None:
-        client = scope.get(
-            "client"
-        )
+        client = scope.get("client")
 
         if not client:
             return None
 
-        return str(
-            client[0]
-        )
+        return str(client[0])
 
     # ---------------------------------------------------------
     # ASGI middleware execution
@@ -138,15 +116,9 @@ class RequestSecurityMiddleware:
         # Request identity / tracing
         # -----------------------------------------------------
 
-        request_id = (
-            self._get_request_id(
-                scope
-            )
-        )
+        request_id = self._get_request_id(scope)
 
-        state = scope.get(
-            "state"
-        )
+        state = scope.get("state")
 
         if not isinstance(
             state,
@@ -156,9 +128,7 @@ class RequestSecurityMiddleware:
 
             scope["state"] = state
 
-        state[
-            "request_id"
-        ] = request_id
+        state["request_id"] = request_id
 
         # -----------------------------------------------------
         # Safe request information
@@ -193,15 +163,9 @@ class RequestSecurityMiddleware:
             )
         )
 
-        client_ip = (
-            self._get_client_ip(
-                scope
-            )
-        )
+        client_ip = self._get_client_ip(scope)
 
-        started_at = (
-            perf_counter()
-        )
+        started_at = perf_counter()
 
         # Default used only if a response is not
         # successfully started.
@@ -216,75 +180,39 @@ class RequestSecurityMiddleware:
         ) -> None:
             nonlocal response_status
 
-            if (
-                message["type"]
-                == "http.response.start"
-            ):
-                response_status = int(
-                    message[
-                        "status"
-                    ]
-                )
+            if message["type"] == "http.response.start":
+                response_status = int(message["status"])
 
-                duration_ms = (
-                    perf_counter()
-                    - started_at
-                ) * 1000
+                duration_ms = (perf_counter() - started_at) * 1000
 
-                response_headers = (
-                    MutableHeaders(
-                        scope=message
-                    )
-                )
+                response_headers = MutableHeaders(scope=message)
 
                 # ---------------------------------------------
                 # Request tracing
                 # ---------------------------------------------
 
-                response_headers[
-                    "X-Request-ID"
-                ] = request_id
+                response_headers["X-Request-ID"] = request_id
 
-                response_headers[
-                    "X-Process-Time-Ms"
-                ] = (
-                    f"{duration_ms:.2f}"
-                )
+                response_headers["X-Process-Time-Ms"] = f"{duration_ms:.2f}"
 
                 # ---------------------------------------------
                 # Browser security headers
                 # ---------------------------------------------
 
-                response_headers[
-                    "X-Content-Type-Options"
-                ] = "nosniff"
+                response_headers["X-Content-Type-Options"] = "nosniff"
 
-                response_headers[
-                    "X-Frame-Options"
-                ] = "DENY"
+                response_headers["X-Frame-Options"] = "DENY"
 
-                response_headers[
-                    "Referrer-Policy"
-                ] = "no-referrer"
+                response_headers["Referrer-Policy"] = "no-referrer"
 
-                response_headers[
-                    "Permissions-Policy"
-                ] = (
-                    "camera=(), "
-                    "microphone=(), "
-                    "geolocation=()"
-                )
+                response_headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
 
                 # ---------------------------------------------
                 # Do not cache authentication responses
                 # ---------------------------------------------
 
-                if path.startswith(
-                    "/api/v1/auth"
-                ):
-                    response_headers[
-                        "Cache-Control"
-                    ] = "no-store"
+                if path.startswith("/api/v1/auth"):
+                    response_headers["Cache-Control"] = "no-store"
 
                 # ---------------------------------------------
                 # HSTS
@@ -293,21 +221,12 @@ class RequestSecurityMiddleware:
                 # Never use HSTS for local HTTP development.
                 # ---------------------------------------------
 
-                if (
-                    self.enable_hsts
-                    and scheme == "https"
-                ):
-                    response_headers[
-                        "Strict-Transport-Security"
-                    ] = (
-                        "max-age="
-                        f"{self.hsts_max_age_seconds}; "
-                        "includeSubDomains"
+                if self.enable_hsts and scheme == "https":
+                    response_headers["Strict-Transport-Security"] = (
+                        f"max-age={self.hsts_max_age_seconds}; includeSubDomains"
                     )
 
-            await send(
-                message
-            )
+            await send(message)
 
         # -----------------------------------------------------
         # Execute application
@@ -325,28 +244,19 @@ class RequestSecurityMiddleware:
         # -----------------------------------------------------
 
         except Exception as exc:
-            duration_ms = (
-                perf_counter()
-                - started_at
-            ) * 1000
+            duration_ms = (perf_counter() - started_at) * 1000
 
             logger.error(
                 "http_request_failed",
-                request_id=(
-                    request_id
-                ),
+                request_id=(request_id),
                 method=method,
                 path=path,
-                client_ip=(
-                    client_ip
-                ),
+                client_ip=(client_ip),
                 duration_ms=round(
                     duration_ms,
                     2,
                 ),
-                error_type=(
-                    type(exc).__name__
-                ),
+                error_type=(type(exc).__name__),
             )
 
             # Preserve existing FastAPI / Starlette
@@ -358,24 +268,15 @@ class RequestSecurityMiddleware:
         # -----------------------------------------------------
 
         else:
-            duration_ms = (
-                perf_counter()
-                - started_at
-            ) * 1000
+            duration_ms = (perf_counter() - started_at) * 1000
 
             logger.info(
                 "http_request_completed",
-                request_id=(
-                    request_id
-                ),
+                request_id=(request_id),
                 method=method,
                 path=path,
-                status_code=(
-                    response_status
-                ),
-                client_ip=(
-                    client_ip
-                ),
+                status_code=(response_status),
+                client_ip=(client_ip),
                 duration_ms=round(
                     duration_ms,
                     2,

@@ -1,33 +1,43 @@
-from pathlib import Path
+import pytest
+from langchain_core.documents import Document
 
-from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader
-from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser
-from backend.app.ingestion.processors.chunker import DocumentChunker
+from backend.app.core.exceptions import DocumentMetadataError
 from backend.app.ingestion.processors.metadata_builder import MetadataBuilder
-from backend.app.ingestion.processors.text_cleaner import TextCleaner
 
 
-def main() -> None:
-    loaded = PDFDocumentLoader().load_directory(Path("docs"))
-    parsed = PDFDocumentParser().parse(loaded.documents)
-    cleaned = TextCleaner().clean(parsed)
-    chunks = DocumentChunker().split(cleaned)
-
-    prepared_chunks = MetadataBuilder().build(
-        chunks,
-        user_id="test-user-001",
-        collection_id="who-guidelines",
+def test_metadata_builder_enriches_chunk_ownership() -> None:
+    chunk = Document(
+        page_content="Sample chunk text.",
+        metadata={
+            "document_id": "doc-1",
+            "chunk_id": "chunk-1",
+            "filename": "sample.pdf",
+            "page_number": 2,
+        },
     )
 
-    print("Prepared chunks:", len(prepared_chunks))
-    print("\nFirst chunk metadata:")
-    print(prepared_chunks[0].metadata)
-    print("\nFirst chunk text:")
-    print(prepared_chunks[0].page_content[:1000])
+    prepared = MetadataBuilder().build(
+        [chunk],
+        user_id="user-1",
+        collection_id="collection-1",
+    )
+
+    assert len(prepared) == 1
+    metadata = prepared[0].metadata
+    assert metadata["user_id"] == "user-1"
+    assert metadata["collection_id"] == "collection-1"
+    assert metadata["global_chunk_index"] == 1
+    assert metadata["metadata_schema_version"] == "1.0"
+    assert metadata["ingestion_id"]
 
 
-if __name__ == "__main__":
-    main()
+def test_metadata_builder_rejects_missing_required_fields() -> None:
+    with pytest.raises(DocumentMetadataError) as error:
+        MetadataBuilder().build([Document(page_content="Missing metadata.", metadata={})])
+
+    assert "document_id" in error.value.details["missing_fields"]
 
 
-# uv run python -m tests.test_metadata_builder
+def test_metadata_builder_rejects_empty_chunks() -> None:
+    with pytest.raises(DocumentMetadataError):
+        MetadataBuilder().build([])

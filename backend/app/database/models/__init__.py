@@ -11,7 +11,6 @@ from backend.app.database.models.membership import (
     MembershipRecord,
 )
 
-
 __all__ = [
     "DocumentRecord",
     "DocumentChunkRecord",

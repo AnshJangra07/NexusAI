@@ -1,9 +1,9 @@
 from backend.app.generation.service import (
-   GroundedAnswer,
-   GroundedAnswerService,
+    GroundedAnswer,
+    GroundedAnswerService,
 )
 
 __all__ = [
-   "GroundedAnswer",
-   "GroundedAnswerService",
+    "GroundedAnswer",
+    "GroundedAnswerService",
 ]

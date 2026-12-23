@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from PIL import Image
 from langchain_core.documents import Document
+from PIL import Image
 
 from backend.app.core.exceptions import (
     AppError,
@@ -10,7 +10,6 @@ from backend.app.core.exceptions import (
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
 from backend.app.ingestion.ocr import extract_text_from_image
-
 
 logger = get_logger(__name__)
 

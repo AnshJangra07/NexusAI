@@ -1,11 +1,11 @@
 from backend.app.retrieval.service import (
-   RetrievedChunk,
-   RetrievalResult,
-   RetrievalService,
+    RetrievalResult,
+    RetrievalService,
+    RetrievedChunk,
 )
 
 __all__ = [
-   "RetrievedChunk",
-   "RetrievalResult",
-   "RetrievalService",
+    "RetrievedChunk",
+    "RetrievalResult",
+    "RetrievalService",
 ]

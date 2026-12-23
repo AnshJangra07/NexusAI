@@ -3,21 +3,15 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-class LivenessResponse(
-    BaseModel
-):
-    status: Literal[
-        "alive"
-    ]
+class LivenessResponse(BaseModel):
+    status: Literal["alive"]
 
     application: str
 
     environment: str
 
 
-class DependencyHealthResponse(
-    BaseModel
-):
+class DependencyHealthResponse(BaseModel):
     status: Literal[
         "ok",
         "unavailable",
@@ -25,26 +19,16 @@ class DependencyHealthResponse(
     ]
 
 
-class ReadinessChecksResponse(
-    BaseModel
-):
-    database: (
-        DependencyHealthResponse
-    )
+class ReadinessChecksResponse(BaseModel):
+    database: DependencyHealthResponse
 
-    redis: (
-        DependencyHealthResponse
-    )
+    redis: DependencyHealthResponse
 
 
-class ReadinessResponse(
-    BaseModel
-):
+class ReadinessResponse(BaseModel):
     status: Literal[
         "ready",
         "not_ready",
     ]
 
-    checks: (
-        ReadinessChecksResponse
-    )
+    checks: ReadinessChecksResponse

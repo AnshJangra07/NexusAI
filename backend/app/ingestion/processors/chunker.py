@@ -8,7 +8,6 @@ from backend.app.core.config import settings
 from backend.app.core.exceptions import DocumentChunkingError
 from backend.app.core.logging import get_logger
 
-
 logger = get_logger(__name__)
 
 
@@ -21,26 +20,16 @@ class DocumentChunker:
         chunk_overlap: int | None = None,
     ) -> None:
         self.chunk_size = chunk_size or settings.chunk_size
-        self.chunk_overlap = (
-            settings.chunk_overlap
-            if chunk_overlap is None
-            else chunk_overlap
-        )
+        self.chunk_overlap = settings.chunk_overlap if chunk_overlap is None else chunk_overlap
 
         if self.chunk_size <= 0:
-            raise DocumentChunkingError(
-                message="Chunk size must be greater than zero."
-            )
+            raise DocumentChunkingError(message="Chunk size must be greater than zero.")
 
         if self.chunk_overlap < 0:
-            raise DocumentChunkingError(
-                message="Chunk overlap cannot be negative."
-            )
+            raise DocumentChunkingError(message="Chunk overlap cannot be negative.")
 
         if self.chunk_overlap >= self.chunk_size:
-            raise DocumentChunkingError(
-                message="Chunk overlap must be smaller than chunk size."
-            )
+            raise DocumentChunkingError(message="Chunk overlap must be smaller than chunk size.")
 
         self._splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size,
@@ -53,9 +42,7 @@ class DocumentChunker:
 
     def split(self, documents: list[Document]) -> list[Document]:
         if not documents:
-            raise DocumentChunkingError(
-                message="No cleaned documents were provided for chunking."
-            )
+            raise DocumentChunkingError(message="No cleaned documents were provided for chunking.")
 
         for position, document in enumerate(documents, start=1):
             if not isinstance(document, Document):
@@ -74,14 +61,10 @@ class DocumentChunker:
         try:
             chunks = self._splitter.split_documents(documents)
         except Exception as exc:
-            raise DocumentChunkingError(
-                details={"error_type": type(exc).__name__}
-            ) from exc
+            raise DocumentChunkingError(details={"error_type": type(exc).__name__}) from exc
 
         if not chunks:
-            raise DocumentChunkingError(
-                message="No chunks were created from the documents."
-            )
+            raise DocumentChunkingError(message="No chunks were created from the documents.")
 
         page_chunk_indexes: dict[str, int] = defaultdict(int)
 
@@ -97,10 +80,7 @@ class DocumentChunker:
             chunk_index = page_chunk_indexes[source_key]
 
             chunk_hash = sha256(
-                (
-                    f"{source_key}:{chunk_index}:"
-                    f"{chunk.page_content}"
-                ).encode("utf-8")
+                (f"{source_key}:{chunk_index}:{chunk.page_content}").encode()
             ).hexdigest()
 
             chunk.metadata.update(
@@ -120,5 +100,6 @@ class DocumentChunker:
         )
 
         return chunks
-    
+
+
 # uv run python -c "from pathlib import Path; from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader; from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser; from backend.app.ingestion.processors.text_cleaner import TextCleaner; from backend.app.ingestion.processors.chunker import DocumentChunker; loaded=PDFDocumentLoader().load_directory(Path('docs')); parsed=PDFDocumentParser().parse(loaded.documents); cleaned=TextCleaner().clean(parsed); chunks=DocumentChunker().split(cleaned); print('Cleaned pages:', len(cleaned)); print('Chunks:', len(chunks)); print(chunks[0].metadata); print('-'*80); print(chunks[0].page_content)"

@@ -1,39 +1,31 @@
-from pathlib import Path
+import pytest
+from langchain_core.documents import Document
 
-from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader
-from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser
+from backend.app.core.exceptions import DocumentParsingError
 from backend.app.ingestion.processors.text_cleaner import TextCleaner
 
 
-def main() -> None:
-    loader = PDFDocumentLoader()
-    parser = PDFDocumentParser()
-    cleaner = TextCleaner()
-
-    loaded = loader.load_directory(
-        Path("docs"),
-        continue_on_error=True,
+def test_text_cleaner_normalizes_whitespace_and_preserves_metadata() -> None:
+    cleaned = TextCleaner().clean(
+        [
+            Document(
+                page_content="  A\t  sample\u00a0text. \n\n\nNext line. ",
+                metadata={"page_number": 3},
+            )
+        ]
     )
 
-    parsed = parser.parse(loaded.documents)
-    cleaned = cleaner.clean(parsed)
-
-    print("\n=== TEXT CLEANER TEST ===")
-    print("Parsed pages:", len(parsed))
-    print("Cleaned pages:", len(cleaned))
-
-    first_page = cleaned[0]
-
-    print("\n=== FIRST PAGE METADATA ===")
-    print(first_page.metadata)
-
-    print("\n=== FIRST PAGE CLEANED TEXT ===")
-    print(first_page.page_content[:1500])
+    assert cleaned[0].page_content == "A sample text.\n\nNext line."
+    assert cleaned[0].metadata["page_number"] == 3
+    assert cleaned[0].metadata["text_cleaned"] is True
+    assert cleaned[0].metadata["original_content_length"] > 0
 
 
-if __name__ == "__main__":
-    main()
+def test_text_cleaner_rejects_empty_documents() -> None:
+    with pytest.raises(DocumentParsingError):
+        TextCleaner().clean([])
 
 
-
-# uv run python -m tests.test_text_cleaner
+def test_text_cleaner_rejects_all_empty_pages() -> None:
+    with pytest.raises(DocumentParsingError):
+        TextCleaner().clean([Document(page_content=" \n ", metadata={})])

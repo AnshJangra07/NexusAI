@@ -1,49 +1,35 @@
-from pathlib import Path
+import pytest
+from langchain_core.documents import Document
 
-from backend.app.ingestion.loaders.pdf_loader import PDFDocumentLoader
-from backend.app.ingestion.parsers.pdf_parser import PDFDocumentParser
+from backend.app.core.exceptions import DocumentChunkingError
 from backend.app.ingestion.processors.chunker import DocumentChunker
-from backend.app.ingestion.processors.text_cleaner import TextCleaner
 
 
-def main() -> None:
-    loaded = PDFDocumentLoader().load_directory(
-        Path("docs"),
-        continue_on_error=True,
-    )
-
-    parsed = PDFDocumentParser().parse(loaded.documents)
-    cleaned = TextCleaner().clean(parsed)
-    chunks = DocumentChunker().split(cleaned)
-
-    print("\n=== DOCUMENT CHUNKER TEST ===")
-    print("PDFs loaded:", len(loaded.loaded_sources))
-    print("Cleaned pages:", len(cleaned))
-    print("Chunks created:", len(chunks))
-
-    first_chunk = chunks[0]
-
-    print("\n=== FIRST CHUNK METADATA ===")
-    print(first_chunk.metadata)
-
-    print("\n=== FIRST CHUNK TEXT ===")
-    print(first_chunk.page_content)
-
-    print("\n=== FIRST 5 CHUNKS SUMMARY ===")
-    for chunk in chunks[:5]:
-        print(
-            "File:",
-            chunk.metadata.get("filename"),
-            "| Page:",
-            chunk.metadata.get("page_number"),
-            "| Chunk:",
-            chunk.metadata.get("chunk_index"),
-            "| Length:",
-            chunk.metadata.get("chunk_length"),
+def test_chunker_assigns_stable_metadata() -> None:
+    source = [
+        Document(
+            page_content="Alpha sentence. Beta sentence. Gamma sentence.",
+            metadata={"page_id": "page-1", "page_number": 1},
         )
+    ]
+
+    chunks = DocumentChunker(
+        chunk_size=18,
+        chunk_overlap=0,
+    ).split(source)
+
+    assert len(chunks) > 1
+    assert all(len(chunk.page_content) <= 18 for chunk in chunks)
+    assert all(chunk.metadata["chunk_id"] for chunk in chunks)
+    assert [chunk.metadata["chunk_index"] for chunk in chunks] == list(range(1, len(chunks) + 1))
+    assert all(chunk.metadata["chunk_length"] == len(chunk.page_content) for chunk in chunks)
 
 
-if __name__ == "__main__":
-    main()
+def test_chunker_rejects_empty_input() -> None:
+    with pytest.raises(DocumentChunkingError):
+        DocumentChunker().split([])
 
-# uv run python -m tests.test_chunker
+
+def test_chunker_rejects_overlap_equal_to_chunk_size() -> None:
+    with pytest.raises(DocumentChunkingError):
+        DocumentChunker(chunk_size=10, chunk_overlap=10)

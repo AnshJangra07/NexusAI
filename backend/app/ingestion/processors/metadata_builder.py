@@ -6,7 +6,6 @@ from langchain_core.documents import Document
 from backend.app.core.exceptions import DocumentMetadataError
 from backend.app.core.logging import get_logger
 
-
 logger = get_logger(__name__)
 
 
@@ -21,9 +20,7 @@ class MetadataBuilder:
         collection_id: str | None = None,
     ) -> list[Document]:
         if not chunks:
-            raise DocumentMetadataError(
-                message="No chunks were provided for metadata building."
-            )
+            raise DocumentMetadataError(message="No chunks were provided for metadata building.")
 
         ingestion_id = str(uuid4())
         ingested_at = datetime.now(UTC).isoformat()
@@ -50,11 +47,7 @@ class MetadataBuilder:
                 "page_number",
             )
 
-            missing_fields = [
-                field
-                for field in required_fields
-                if field not in chunk.metadata
-            ]
+            missing_fields = [field for field in required_fields if field not in chunk.metadata]
 
             if missing_fields:
                 raise DocumentMetadataError(

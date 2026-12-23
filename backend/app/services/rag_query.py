@@ -7,7 +7,6 @@ from backend.app.retrieval import (
     RetrievedChunk,
 )
 
-
 logger = get_logger(__name__)
 
 
@@ -70,15 +69,9 @@ class RAGQueryService:
         logger.info(
             "rag_query_completed",
             query_length=len(retrieval_result.query),
-            retrieved_chunk_count=len(
-                retrieval_result.chunks
-            ),
-            used_source_count=len(
-                generated_answer.sources
-            ),
-            citation_count=len(
-                generated_answer.citations
-            ),
+            retrieved_chunk_count=len(retrieval_result.chunks),
+            used_source_count=len(generated_answer.sources),
+            citation_count=len(generated_answer.citations),
             grounded=generated_answer.grounded,
             document_id=document_id,
         )
@@ -89,7 +82,5 @@ class RAGQueryService:
             grounded=generated_answer.grounded,
             citations=generated_answer.citations,
             sources=generated_answer.sources,
-            retrieved_chunk_count=len(
-                retrieval_result.chunks
-            ),
+            retrieved_chunk_count=len(retrieval_result.chunks),
         )

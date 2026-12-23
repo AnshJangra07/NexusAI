@@ -1,5 +1,5 @@
-from PIL import Image
 import pytesseract
+from PIL import Image
 from pytesseract.pytesseract import TesseractNotFoundError
 
 from backend.app.core.config import settings

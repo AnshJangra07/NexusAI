@@ -8,7 +8,6 @@ from backend.app.core.exceptions import AppError, DocumentParsingError
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.loaders.base import BaseDocumentLoader
 
-
 logger = get_logger(__name__)
 
 
@@ -51,11 +50,7 @@ class CSVDocumentLoader(BaseDocumentLoader):
         self.add_source_metadata(documents, source, "csv")
         for index, document in enumerate(documents, start=1):
             source_row = document.metadata.get("row")
-            row_number = (
-                source_row + 1
-                if isinstance(source_row, int)
-                else index
-            )
+            row_number = source_row + 1 if isinstance(source_row, int) else index
             document.metadata.update(
                 {
                     "source_type": "csv_row",

@@ -34,7 +34,6 @@ from backend.app.vectorstores.factory import (
     get_vector_store,
 )
 
-
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
@@ -56,31 +55,17 @@ def build_document_response(
 
     return DocumentResponse(
         id=document.id,
-        knowledge_base_id=(
-            document.knowledge_base_id
-        ),
+        knowledge_base_id=(document.knowledge_base_id),
         filename=document.filename,
         status=document.status,
-        file_size_bytes=(
-            document.file_size_bytes
-        ),
+        file_size_bytes=(document.file_size_bytes),
         total_pages=document.total_pages,
         chunk_count=document.chunk_count,
-        embedding_provider=(
-            document.embedding_provider
-        ),
-        embedding_model=(
-            document.embedding_model
-        ),
-        embedding_dimension=(
-            document.embedding_dimension
-        ),
-        vector_store_provider=(
-            document.vector_store_provider
-        ),
-        error_message=(
-            document.error_message
-        ),
+        embedding_provider=(document.embedding_provider),
+        embedding_model=(document.embedding_model),
+        embedding_dimension=(document.embedding_dimension),
+        vector_store_provider=(document.vector_store_provider),
+        error_message=(document.error_message),
         created_at=document.created_at,
         updated_at=document.updated_at,
     )
@@ -96,9 +81,7 @@ def build_document_service(
 
     return DocumentManagementService(
         session=session,
-        repository=DocumentRepository(
-            session
-        ),
+        repository=DocumentRepository(session),
     )
 
 
@@ -112,12 +95,8 @@ def build_document_service(
     response_model=DocumentListResponse,
 )
 async def list_documents(
-    access: OrganizationAccess = Depends(
-        require_document_read_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(require_document_read_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
     knowledge_base_id: str | None = Query(
         default=None,
         min_length=1,
@@ -144,29 +123,18 @@ async def list_documents(
         viewer
     """
 
-    service = build_document_service(
-        session
-    )
+    service = build_document_service(session)
 
     result = await service.list_documents(
-        organization_id=(
-            access.organization_id
-        ),
+        organization_id=(access.organization_id),
         user_id=access.user_id,
-        knowledge_base_id=(
-            knowledge_base_id
-        ),
+        knowledge_base_id=(knowledge_base_id),
         offset=offset,
         limit=limit,
     )
 
     return DocumentListResponse(
-        documents=[
-            build_document_response(
-                document
-            )
-            for document in result.documents
-        ],
+        documents=[build_document_response(document) for document in result.documents],
         total=result.total,
         offset=result.offset,
         limit=result.limit,
@@ -184,12 +152,8 @@ async def list_documents(
 )
 async def get_document(
     document_id: str,
-    access: OrganizationAccess = Depends(
-        require_document_read_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(require_document_read_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
 ) -> DocumentResponse:
     """
     Return one authenticated user-owned document.
@@ -198,21 +162,15 @@ async def get_document(
     behaves like a missing document and returns 404.
     """
 
-    service = build_document_service(
-        session
-    )
+    service = build_document_service(session)
 
     document = await service.get_document(
         document_id=document_id,
-        organization_id=(
-            access.organization_id
-        ),
+        organization_id=(access.organization_id),
         user_id=access.user_id,
     )
 
-    return build_document_response(
-        document
-    )
+    return build_document_response(document)
 
 
 # ---------------------------------------------------------
@@ -226,15 +184,9 @@ async def get_document(
 )
 async def delete_document(
     document_id: str,
-    access: OrganizationAccess = Depends(
-        require_document_write_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
-    embedding_provider: BaseEmbeddingProvider = Depends(
-        get_embedding_provider_dependency
-    ),
+    access: OrganizationAccess = Depends(require_document_write_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
+    embedding_provider: BaseEmbeddingProvider = Depends(get_embedding_provider_dependency),
 ) -> Response:
     """
     Delete document metadata, chunk references and vectors.
@@ -249,9 +201,7 @@ async def delete_document(
     require_document_write_access dependency.
     """
 
-    service = build_document_service(
-        session
-    )
+    service = build_document_service(session)
 
     # -----------------------------------------------------
     # First load the document so we know which
@@ -260,31 +210,21 @@ async def delete_document(
 
     document = await service.get_document(
         document_id=document_id,
-        organization_id=(
-            access.organization_id
-        ),
+        organization_id=(access.organization_id),
         user_id=access.user_id,
     )
 
     vector_store = get_vector_store(
-        embedding_provider=(
-            embedding_provider
-        ),
-        organization_id=(
-            access.organization_id
-        ),
+        embedding_provider=(embedding_provider),
+        organization_id=(access.organization_id),
         user_id=access.user_id,
-        knowledge_base_id=(
-            document.knowledge_base_id
-        ),
+        knowledge_base_id=(document.knowledge_base_id),
     )
 
     try:
         await service.delete_document(
             document_id=document_id,
-            organization_id=(
-                access.organization_id
-            ),
+            organization_id=(access.organization_id),
             user_id=access.user_id,
             vector_store=vector_store,
         )
@@ -298,12 +238,6 @@ async def delete_document(
         )
 
         if callable(close_method):
-            await asyncio.to_thread(
-                close_method
-            )
+            await asyncio.to_thread(close_method)
 
-    return Response(
-        status_code=(
-            status.HTTP_204_NO_CONTENT
-        )
-    )
+    return Response(status_code=(status.HTTP_204_NO_CONTENT))

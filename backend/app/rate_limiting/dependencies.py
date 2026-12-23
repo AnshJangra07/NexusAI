@@ -21,7 +21,6 @@ from backend.app.rate_limiting.service import (
     get_rate_limiter,
 )
 
-
 RateLimitDependency = Callable[
     ...,
     Awaitable[None],
@@ -49,9 +48,7 @@ def _client_identifier(
     if client is None:
         return "unknown-client"
 
-    return str(
-        client.host
-    )
+    return str(client.host)
 
 
 # =============================================================
@@ -67,23 +64,11 @@ def _apply_headers(
     Attach endpoint-specific rate-limit headers.
     """
 
-    response.headers[
-        "X-RateLimit-Limit"
-    ] = str(
-        decision.limit
-    )
+    response.headers["X-RateLimit-Limit"] = str(decision.limit)
 
-    response.headers[
-        "X-RateLimit-Remaining"
-    ] = str(
-        decision.remaining
-    )
+    response.headers["X-RateLimit-Remaining"] = str(decision.remaining)
 
-    response.headers[
-        "X-RateLimit-Reset"
-    ] = str(
-        decision.reset_after
-    )
+    response.headers["X-RateLimit-Reset"] = str(decision.reset_after)
 
 
 # =============================================================
@@ -107,15 +92,9 @@ def _raise_if_blocked(
     raise RateLimitExceededError(
         scope=scope,
         limit=decision.limit,
-        remaining=(
-            decision.remaining
-        ),
-        retry_after=(
-            decision.retry_after
-        ),
-        reset_after=(
-            decision.reset_after
-        ),
+        remaining=(decision.remaining),
+        retry_after=(decision.retry_after),
+        reset_after=(decision.reset_after),
     )
 
 
@@ -144,19 +123,11 @@ def require_ip_rate_limit(
         request: Request,
         response: Response,
     ) -> None:
-        decision = (
-            await get_rate_limiter().check(
-                scope=scope,
-                identifier=(
-                    _client_identifier(
-                        request
-                    )
-                ),
-                limit=limit,
-                window_seconds=(
-                    window_seconds
-                ),
-            )
+        decision = await get_rate_limiter().check(
+            scope=scope,
+            identifier=(_client_identifier(request)),
+            limit=limit,
+            window_seconds=(window_seconds),
         )
 
         _apply_headers(
@@ -193,24 +164,15 @@ def require_user_rate_limit(
 
     async def dependency(
         response: Response,
-        access: OrganizationAccess = Depends(
-            get_organization_access
-        ),
+        access: OrganizationAccess = Depends(get_organization_access),
     ) -> None:
-        identifier = (
-            f"{access.organization_id}:"
-            f"{access.user_id}"
-        )
+        identifier = f"{access.organization_id}:{access.user_id}"
 
-        decision = (
-            await get_rate_limiter().check(
-                scope=scope,
-                identifier=identifier,
-                limit=limit,
-                window_seconds=(
-                    window_seconds
-                ),
-            )
+        decision = await get_rate_limiter().check(
+            scope=scope,
+            identifier=identifier,
+            limit=limit,
+            window_seconds=(window_seconds),
         )
 
         _apply_headers(

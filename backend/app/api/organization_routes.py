@@ -26,7 +26,6 @@ from backend.app.organizations.service import (
     OrganizationSummary,
 )
 
-
 router = APIRouter(
     prefix=f"{settings.api_prefix}/organizations",
     tags=["Organizations"],
@@ -44,26 +43,14 @@ manage_members_access = require_organization_roles(
     response_model=OrganizationResponse,
 )
 async def get_current_organization(
-    access: OrganizationAccess = Depends(
-        get_organization_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(get_organization_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
 ) -> OrganizationResponse:
-    service = OrganizationService(
-        session=session
-    )
+    service = OrganizationService(session=session)
 
-    organization = (
-        await service.get_current_organization(
-            organization_id=access.organization_id
-        )
-    )
+    organization = await service.get_current_organization(organization_id=access.organization_id)
 
-    return organization_response(
-        organization
-    )
+    return organization_response(organization)
 
 
 @router.get(
@@ -71,27 +58,14 @@ async def get_current_organization(
     response_model=OrganizationMemberListResponse,
 )
 async def list_organization_members(
-    access: OrganizationAccess = Depends(
-        manage_members_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(manage_members_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
 ) -> OrganizationMemberListResponse:
-    service = OrganizationService(
-        session=session
-    )
+    service = OrganizationService(session=session)
 
-    members = await service.list_members(
-        organization_id=access.organization_id
-    )
+    members = await service.list_members(organization_id=access.organization_id)
 
-    return OrganizationMemberListResponse(
-        members=[
-            member_response(member)
-            for member in members
-        ]
-    )
+    return OrganizationMemberListResponse(members=[member_response(member) for member in members])
 
 
 @router.post(
@@ -101,16 +75,10 @@ async def list_organization_members(
 )
 async def create_organization_member(
     request: CreateOrganizationMemberRequest,
-    access: OrganizationAccess = Depends(
-        manage_members_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(manage_members_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
 ) -> OrganizationMemberResponse:
-    service = OrganizationService(
-        session=session
-    )
+    service = OrganizationService(session=session)
 
     member = await service.create_member(
         organization_id=access.organization_id,
@@ -132,16 +100,10 @@ async def create_organization_member(
 async def change_organization_member_role(
     membership_id: str,
     request: UpdateOrganizationMemberRoleRequest,
-    access: OrganizationAccess = Depends(
-        manage_members_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(manage_members_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
 ) -> OrganizationMemberResponse:
-    service = OrganizationService(
-        session=session
-    )
+    service = OrganizationService(session=session)
 
     member = await service.change_member_role(
         organization_id=access.organization_id,
@@ -160,16 +122,10 @@ async def change_organization_member_role(
 )
 async def deactivate_organization_member(
     membership_id: str,
-    access: OrganizationAccess = Depends(
-        manage_members_access
-    ),
-    session: AsyncSession = Depends(
-        get_database_session_dependency
-    ),
+    access: OrganizationAccess = Depends(manage_members_access),
+    session: AsyncSession = Depends(get_database_session_dependency),
 ) -> OrganizationMemberResponse:
-    service = OrganizationService(
-        session=session
-    )
+    service = OrganizationService(session=session)
 
     member = await service.deactivate_member(
         organization_id=access.organization_id,

@@ -4,7 +4,6 @@ from backend.app.core.exceptions import DocumentParsingError
 from backend.app.core.logging import get_logger
 from backend.app.ingestion.parsers.base import BaseDocumentParser
 
-
 logger = get_logger(__name__)
 
 
@@ -13,9 +12,7 @@ class TextDocumentParser(BaseDocumentParser):
 
     def parse(self, documents: list[Document]) -> list[Document]:
         if not documents:
-            raise DocumentParsingError(
-                message="No loaded text documents were provided."
-            )
+            raise DocumentParsingError(message="No loaded text documents were provided.")
 
         parsed_documents: list[Document] = []
         empty_document_count = 0
@@ -45,9 +42,7 @@ class TextDocumentParser(BaseDocumentParser):
                     "is_empty": is_empty,
                 }
             )
-            parsed_documents.append(
-                Document(page_content=text, metadata=metadata)
-            )
+            parsed_documents.append(Document(page_content=text, metadata=metadata))
 
         if empty_document_count == len(parsed_documents):
             raise DocumentParsingError(

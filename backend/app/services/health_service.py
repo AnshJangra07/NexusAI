@@ -9,7 +9,6 @@ from backend.app.core.logging import (
     get_logger,
 )
 
-
 logger = get_logger(__name__)
 
 
@@ -64,25 +63,17 @@ class HealthService:
         session: AsyncSession,
     ) -> DependencyCheck:
         try:
-            await session.execute(
-                text("SELECT 1")
-            )
+            await session.execute(text("SELECT 1"))
 
-            return DependencyCheck(
-                status="ok"
-            )
+            return DependencyCheck(status="ok")
 
         except Exception as exc:
             logger.error(
                 "database_readiness_check_failed",
-                error_type=(
-                    type(exc).__name__
-                ),
+                error_type=(type(exc).__name__),
             )
 
-            return DependencyCheck(
-                status="unavailable"
-            )
+            return DependencyCheck(status="unavailable")
 
     # =========================================================
     # Redis
@@ -100,35 +91,23 @@ class HealthService:
         # -----------------------------------------------------
 
         if not redis_required:
-            return DependencyCheck(
-                status="disabled"
-            )
+            return DependencyCheck(status="disabled")
 
         try:
-            result = (
-                await redis_client.ping()
-            )
+            result = await redis_client.ping()
 
             if not result:
-                return DependencyCheck(
-                    status="unavailable"
-                )
+                return DependencyCheck(status="unavailable")
 
-            return DependencyCheck(
-                status="ok"
-            )
+            return DependencyCheck(status="ok")
 
         except Exception as exc:
             logger.error(
                 "redis_readiness_check_failed",
-                error_type=(
-                    type(exc).__name__
-                ),
+                error_type=(type(exc).__name__),
             )
 
-            return DependencyCheck(
-                status="unavailable"
-            )
+            return DependencyCheck(status="unavailable")
 
     # =========================================================
     # Combined readiness
@@ -142,38 +121,22 @@ class HealthService:
         redis_required: bool,
     ) -> ReadinessResult:
 
-        database = (
-            await self._check_database(
-                session
-            )
+        database = await self._check_database(session)
+
+        redis = await self._check_redis(
+            redis_client,
+            redis_required=(redis_required),
         )
 
-        redis = (
-            await self._check_redis(
-                redis_client,
-                redis_required=(
-                    redis_required
-                ),
-            )
-        )
+        database_ready = database.status == "ok"
 
-        database_ready = (
-            database.status == "ok"
-        )
-
-        redis_ready = (
-            redis.status
-            in {
-                "ok",
-                "disabled",
-            }
-        )
+        redis_ready = redis.status in {
+            "ok",
+            "disabled",
+        }
 
         return ReadinessResult(
-            ready=(
-                database_ready
-                and redis_ready
-            ),
+            ready=(database_ready and redis_ready),
             database=database,
             redis=redis,
         )

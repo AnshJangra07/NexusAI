@@ -1,32 +1,61 @@
-import asyncio
+from contextlib import asynccontextmanager
 
-from backend.app.core.exceptions import AppError
-from backend.app.database.session import (
-    check_database_connection,
-    close_database_connection,
-)
+import pytest
+from sqlalchemy import text
 
-
-async def main() -> None:
-    try:
-        await check_database_connection()
-        print("MySQL connection test passed successfully.")
-
-    except AppError as exc:
-        print("\nMySQL connection test failed.")
-        print("Code:", exc.code)
-        print("Message:", exc.message)
-
-        if exc.details:
-            print("Details:", exc.details)
-
-    finally:
-        await close_database_connection()
+import backend.app.database.session as database_session
+from backend.app.core.exceptions import DatabaseConnectionError
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+class FakeConnection:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.statements = []
+
+    async def execute(self, statement) -> None:
+        if self.error is not None:
+            raise self.error
+        self.statements.append(statement)
 
 
+class FakeEngine:
+    def __init__(self, connection: FakeConnection) -> None:
+        self.connection = connection
 
-# uv run python -m tests.test_database_connection
+    @asynccontextmanager
+    async def connect(self):
+        yield self.connection
+
+
+@pytest.mark.asyncio
+async def test_database_connection_executes_health_query(
+    monkeypatch,
+) -> None:
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        database_session,
+        "get_engine",
+        lambda: FakeEngine(connection),
+    )
+
+    await database_session.check_database_connection()
+
+    assert len(connection.statements) == 1
+    assert str(connection.statements[0]) == str(text("SELECT 1"))
+
+
+@pytest.mark.asyncio
+async def test_database_connection_wraps_driver_failures(
+    monkeypatch,
+) -> None:
+    connection = FakeConnection(RuntimeError("database unavailable"))
+    monkeypatch.setattr(
+        database_session,
+        "get_engine",
+        lambda: FakeEngine(connection),
+    )
+
+    with pytest.raises(DatabaseConnectionError) as error:
+        await database_session.check_database_connection()
+
+    assert error.value.details["error_type"] == "RuntimeError"
