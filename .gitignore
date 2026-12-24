@@ -22,6 +22,7 @@ logs/
 # Chroma runtime data
 data/chroma/
 data/chroma_test/
+data/qdrant/
 
 # Next.js / Node
 frontend/node_modules/
@@ -38,3 +39,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# document for evals
+evals/data/docs/

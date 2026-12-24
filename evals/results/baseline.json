@@ -1,0 +1,1622 @@
+{
+  "config": {
+    "vector_store": "qdrant",
+    "embedding_provider": "huggingface",
+    "embedding_model": "BAAI/bge-m3",
+    "chunk_size": 1500,
+    "chunk_overlap": 200,
+    "fetch_chunks": 50,
+    "documents": 1132,
+    "gold_documents": 132,
+    "seed": 42
+  },
+  "questions": 64,
+  "metrics": {
+    "recall@5": 0.7259,
+    "recall@10": 0.8229,
+    "hit@5": 0.8125,
+    "mrr@10": 0.7384
+  },
+  "by_type": {
+    "basic": {
+      "n": 19,
+      "recall@5": 0.8947,
+      "recall@10": 1.0,
+      "hit@5": 0.8947,
+      "mrr@10": 0.7838
+    },
+    "completeness": {
+      "n": 11,
+      "recall@5": 0.4508,
+      "recall@10": 0.4924,
+      "hit@5": 0.8182,
+      "mrr@10": 0.8182
+    },
+    "conflicting_info": {
+      "n": 1,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0
+    },
+    "constrained": {
+      "n": 11,
+      "recall@5": 0.9091,
+      "recall@10": 0.9545,
+      "hit@5": 1.0,
+      "mrr@10": 1.0
+    },
+    "intra_document_reasoning": {
+      "n": 2,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0
+    },
+    "miscellaneous": {
+      "n": 3,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0
+    },
+    "project_related": {
+      "n": 2,
+      "recall@5": 0.75,
+      "recall@10": 0.875,
+      "hit@5": 1.0,
+      "mrr@10": 1.0
+    },
+    "semantic": {
+      "n": 15,
+      "recall@5": 0.4667,
+      "recall@10": 0.6667,
+      "hit@5": 0.4667,
+      "mrr@10": 0.2912
+    }
+  },
+  "details": [
+    {
+      "question_id": "qst_0011",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_46a4cb87db414e769f2df86f01626948",
+        "dsid_ea040e6303c74bc49a0eb39ea5ceb02a",
+        "dsid_8c74fc6e9afd43f581b1028ad3598b7e",
+        "dsid_a15105ac05894880910c15c92024b8b3",
+        "dsid_63b2418f66cc4697a068fdf3a4146a35",
+        "dsid_6c81ea8700844032bd8eee09c00a937d",
+        "dsid_79be362c5f9c4b43bc6d8d623e28866c",
+        "dsid_200f2167a72e4fc7af0e3f71a7be3969",
+        "dsid_363b6658e9524c3cbadeb4579d4ac7e0",
+        "dsid_c4e02717d98642bd8e25e4f6239e587e"
+      ],
+      "expected": [
+        "dsid_46a4cb87db414e769f2df86f01626948"
+      ]
+    },
+    {
+      "question_id": "qst_0013",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_f1b208f3637e4987aeab371242a5bea5",
+        "dsid_b0fc567f98e3470bbfdbd21c70c5c7a4",
+        "dsid_cb349effaad34ab5b8b389caa640415a",
+        "dsid_fbfb76ed20a943419b6c1285ee6072e6",
+        "dsid_616052d58fb444e28c0874ae79e92623",
+        "dsid_8cc2259b3c5e4819b0475f7ea9eccd00",
+        "dsid_65e54d0a297f43d4938784b26405b720",
+        "dsid_fbebfc66e1654f2991b88e2a2f313061",
+        "dsid_d89975a04cd44362aec8cb0b54b58155",
+        "dsid_cf06e75be4f94156ac338f62e3ee028b"
+      ],
+      "expected": [
+        "dsid_f1b208f3637e4987aeab371242a5bea5"
+      ]
+    },
+    {
+      "question_id": "qst_0016",
+      "question_type": "basic",
+      "recall@5": 0.0,
+      "recall@10": 1.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.14285714285714285,
+      "retrieved": [
+        "dsid_b22b2bd5c19940f58372b24895466da8",
+        "dsid_d9671df790c14a618908e8a054276d55",
+        "dsid_64cdaa0737d84d0b8d852e137fd71660",
+        "dsid_208a4a1593d34fec9ba9b8c977e2cc66",
+        "dsid_3b0cecef7cf24d96b6a8e4bf571ca31d",
+        "dsid_f125690b111647cd899471b2257b51cc",
+        "dsid_ba7d1565b0694e359983bccaa4bf5977",
+        "dsid_6418143d8b5342cd80b308fdab0b726d",
+        "dsid_329e7ecd6b304c30b61a30e07919e008",
+        "dsid_a5c5f94650aa4795b9607ace51ba5ea0"
+      ],
+      "expected": [
+        "dsid_ba7d1565b0694e359983bccaa4bf5977"
+      ]
+    },
+    {
+      "question_id": "qst_0021",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.5,
+      "retrieved": [
+        "dsid_3407ac164f6744d4a2c241e0c5412b59",
+        "dsid_d7f0edbaa28147da807b5b85ea495bd1",
+        "dsid_36d7605113204cdca94405cb30fc2c10",
+        "dsid_26706479e22c4633b23626399699f1e6",
+        "dsid_c6eb5450194c48a8b799fdfaae740890",
+        "dsid_2833fc18517c4dbaaa6516b818f93224",
+        "dsid_64cdaa0737d84d0b8d852e137fd71660",
+        "dsid_ae08c300c49b44048c7820966e9561e2",
+        "dsid_8d853f92798d435eba269fd2e4a10aae",
+        "dsid_f2f019c122154edc8b21f56879661043"
+      ],
+      "expected": [
+        "dsid_d7f0edbaa28147da807b5b85ea495bd1"
+      ]
+    },
+    {
+      "question_id": "qst_0022",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_f2f019c122154edc8b21f56879661043",
+        "dsid_f415866f608c41788ee5a68073011db2",
+        "dsid_3b0cecef7cf24d96b6a8e4bf571ca31d",
+        "dsid_5205dcb8a61b47bcbe4671b88582a649",
+        "dsid_50e1629ad060446da86cf9b9c28890bc",
+        "dsid_6e50c4a8e4224874ae5f18b6a74c9ce2",
+        "dsid_7b3c3514f7ee41bdbf18d2274e9226ec",
+        "dsid_4e83894403a047f99528f28c085b4924",
+        "dsid_3591aba33aac4011a80ec45fb8c8ab8c",
+        "dsid_c14cefe1b01e49ac98b96b6ed554d97c"
+      ],
+      "expected": [
+        "dsid_f2f019c122154edc8b21f56879661043"
+      ]
+    },
+    {
+      "question_id": "qst_0023",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_a2983978ba0d4d70a795eb7e13de8670",
+        "dsid_a6efecc786c9436499eb000b8489ae52",
+        "dsid_63b2418f66cc4697a068fdf3a4146a35",
+        "dsid_d8d194e311b9482cb38c61134b6d26fa",
+        "dsid_63fc83f403f34016b63d368060adada5",
+        "dsid_7c018629d45f4dd7b054564087d8eeaa",
+        "dsid_9617867f4c3743b0b4f9493573f35185",
+        "dsid_14cde462d81149c6b629572f73895dd9",
+        "dsid_e8c17aa9c2f64ae1b234cad35e29c5ea",
+        "dsid_ec0704debca847c195e18bdf972f881f"
+      ],
+      "expected": [
+        "dsid_a2983978ba0d4d70a795eb7e13de8670"
+      ]
+    },
+    {
+      "question_id": "qst_0025",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_9c8cb10d65324c03a8ededbd98c1b058",
+        "dsid_65cd467e0c10436eb3e0b6a37dade024",
+        "dsid_34f6693b6bbd4d3199dd213f04d59b1b",
+        "dsid_4317800aaf3242b2bb01416a0fb20fe7",
+        "dsid_4f6b5fa5647949f997fb3d36a7adb16f",
+        "dsid_2fda4174a0324c149fe70b1ee84e1fc8",
+        "dsid_7525270634c140e78a1d2fe0c9b9f44f",
+        "dsid_405145c78ec0427399173a33ffc7a9ae",
+        "dsid_8598a77dcbb3497db4253de9ef7883f3",
+        "dsid_1b25490ecd0344d9a627dac16b208192"
+      ],
+      "expected": [
+        "dsid_9c8cb10d65324c03a8ededbd98c1b058"
+      ]
+    },
+    {
+      "question_id": "qst_0031",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_c198dbbcf28a4c73ad1d705809634176",
+        "dsid_5c8b121846034912bba53f488c16dd78",
+        "dsid_7c73cb76b80a41edb4959db4b1e7308b",
+        "dsid_350517f5c124476897c73671acd454eb",
+        "dsid_63b2418f66cc4697a068fdf3a4146a35",
+        "dsid_1d93c6273a004f22bf4cdc05e6bcc6f4",
+        "dsid_b2ba1988c02f4a67a4f91ae9c7a1f94e",
+        "dsid_96f0d66f019643a99faf3f1556713521",
+        "dsid_17c71e7c64e74996a56a7edf0a182d79",
+        "dsid_28278707e00d43bbac1d3e0201fff5ad"
+      ],
+      "expected": [
+        "dsid_c198dbbcf28a4c73ad1d705809634176"
+      ]
+    },
+    {
+      "question_id": "qst_0035",
+      "question_type": "basic",
+      "recall@5": 0.0,
+      "recall@10": 1.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.16666666666666666,
+      "retrieved": [
+        "dsid_e5d6d46ea81f4297bcc07f916d663d61",
+        "dsid_5c8b121846034912bba53f488c16dd78",
+        "dsid_1eb656fa431847fd9374ec7651a25f91",
+        "dsid_3cc8b7e48e98431898cb6251f694eadf",
+        "dsid_48b972e72c024d8981ffb4e9a0a6c507",
+        "dsid_7c73cb76b80a41edb4959db4b1e7308b",
+        "dsid_7254c2a134f34c2598ef1d452f12c159",
+        "dsid_57cbafeb36ec45cb8db8a25595600b85",
+        "dsid_c198dbbcf28a4c73ad1d705809634176",
+        "dsid_f1cc4b9c653a45b18713f51c36ddb379"
+      ],
+      "expected": [
+        "dsid_7c73cb76b80a41edb4959db4b1e7308b"
+      ]
+    },
+    {
+      "question_id": "qst_0040",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_43ecb807903f46848e8d099b6c8beb04",
+        "dsid_59bf711b456f4a4bb9d59ec32a023e54",
+        "dsid_efccddbd028e4c8892f5822c575fe7b1",
+        "dsid_0012a01f0c884593a54844fe983b72d9",
+        "dsid_6f1ab3eb8b6140358789c13b5ddb0523",
+        "dsid_ada48c8365274ac29395e8aad181901d",
+        "dsid_62e72acca5d244559cd0696865c778e0",
+        "dsid_b2ba1988c02f4a67a4f91ae9c7a1f94e",
+        "dsid_48c6750d971e4c3aa8a14c7026a8f1db",
+        "dsid_e66a224a5c7e47dc8924c71b23e6a10b"
+      ],
+      "expected": [
+        "dsid_43ecb807903f46848e8d099b6c8beb04"
+      ]
+    },
+    {
+      "question_id": "qst_0102",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_e044274a9d184700bb8cdf9ddb6d9d02",
+        "dsid_026bbc0fbb97423ab9de20d8f99402d6",
+        "dsid_63abd3750ce94b12aebc0d25c1f3c45b",
+        "dsid_201b863de76c4e7298b6af8735e07718",
+        "dsid_553e1651575a416dae6b92d019d2f9f4",
+        "dsid_9c0ba7a19e064f39a4224f397e1bbb01",
+        "dsid_fde348ce49ad4b83bf53a01e036c3bb9",
+        "dsid_221a41090f8045739f494af4938ffec1",
+        "dsid_f6fa144362d7412c96d8d4798bda758a",
+        "dsid_718a5c08e1ef47d38634c3623ace0803"
+      ],
+      "expected": [
+        "dsid_e044274a9d184700bb8cdf9ddb6d9d02"
+      ]
+    },
+    {
+      "question_id": "qst_0104",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.3333333333333333,
+      "retrieved": [
+        "dsid_828eaa63ab334020940cb2418f0bf428",
+        "dsid_26706479e22c4633b23626399699f1e6",
+        "dsid_005f7a937cad4b3cbb30d9d93199e22a",
+        "dsid_669e9ffd866e4d6b92bd3cd7c715d84f",
+        "dsid_8375d8fd2288485ebb2409f76d677b31",
+        "dsid_fcd024984ace4a3ab6af8f5204b77157",
+        "dsid_ca3e30d85e98425fa9fb7dc6df9925ee",
+        "dsid_d166d23602ea4832a71ff2674840da52",
+        "dsid_eb155de9679145278869cb6f72a57621",
+        "dsid_bf45b67403be45b8904af8e8ee39340f"
+      ],
+      "expected": [
+        "dsid_005f7a937cad4b3cbb30d9d93199e22a"
+      ]
+    },
+    {
+      "question_id": "qst_0110",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_2e4183d040b341cf843366e2c15402af",
+        "dsid_f86236a66b23489ab9de9ca61289a902",
+        "dsid_a54a2f8553804d34986f42a49907b9d0",
+        "dsid_28fb7357c34f4620ac6c8d937f0dcfa7",
+        "dsid_5fe6f49010264bfb95e60eddcd6df305",
+        "dsid_b858e6796955499290552ce14f81a760",
+        "dsid_616d784f14b14b668e6e803f8f37bdcd",
+        "dsid_6adbed0e9ffb4453afa464e8fa37b326",
+        "dsid_a0052805fc8c4c4382df79154fbb0659",
+        "dsid_6570f95dc6104e34a53c539932c56f7c"
+      ],
+      "expected": [
+        "dsid_2e4183d040b341cf843366e2c15402af"
+      ]
+    },
+    {
+      "question_id": "qst_0117",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.5,
+      "retrieved": [
+        "dsid_5ed6adf60d144850824a7bc602d3f37e",
+        "dsid_40e1a761f7644c388c1bccb73d6bd427",
+        "dsid_9e915142025a4b779508196ac05137ec",
+        "dsid_bfc0ca8567d94c08a85b5ae3f88de550",
+        "dsid_7d938a85d5ec43278f3cf0b848cca310",
+        "dsid_e751c9e8106d4136aa3753006ad5fa31",
+        "dsid_f42ce822967d4fb1a92ac433f5ef917a",
+        "dsid_247c0c2d5c7f4e04b37e2c2b0ce011ab",
+        "dsid_4a5f521dd19f40b3b9d680a1b7776280",
+        "dsid_9964e71da61e4a92bf3f53699cabbf95"
+      ],
+      "expected": [
+        "dsid_40e1a761f7644c388c1bccb73d6bd427"
+      ]
+    },
+    {
+      "question_id": "qst_0118",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_9a0982d498384adeb435a2b3938bfd76",
+        "dsid_f96f56d63df446df9b55f72228ecc941",
+        "dsid_e78c51f152be4f8f81d7afc28c063076",
+        "dsid_7534d1bba5c14799b26ccb0e7651d0de",
+        "dsid_249b208f80da4c18b4df5ed2004e64e5",
+        "dsid_6699bee4e56b46cfac88ef603dc0b9d6",
+        "dsid_8b622b35d62044fc84de718d427dbae1",
+        "dsid_61c17498c09848faaa80682ba7f19caf",
+        "dsid_1b1a103e55844e0b958c1409ecfa0c06",
+        "dsid_33522745f5054627a683ce060780de76"
+      ],
+      "expected": [
+        "dsid_9a0982d498384adeb435a2b3938bfd76"
+      ]
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_319db001cae246bbbb16f441b64d9b82",
+        "dsid_00df430ce40342daaf2da4c532c7b9ac",
+        "dsid_208a4a1593d34fec9ba9b8c977e2cc66",
+        "dsid_64cdaa0737d84d0b8d852e137fd71660",
+        "dsid_acab3f167da743889845cd0cced08f45",
+        "dsid_36d7605113204cdca94405cb30fc2c10",
+        "dsid_3b0cecef7cf24d96b6a8e4bf571ca31d",
+        "dsid_6e50c4a8e4224874ae5f18b6a74c9ce2",
+        "dsid_9e0c42a903704acf997250678b20de18",
+        "dsid_b22b2bd5c19940f58372b24895466da8"
+      ],
+      "expected": [
+        "dsid_319db001cae246bbbb16f441b64d9b82"
+      ]
+    },
+    {
+      "question_id": "qst_0142",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_06464e95b7cc44de8a9677f3260c336e",
+        "dsid_db09188d40af496f9916b81f3ac7af41",
+        "dsid_bfc0ca8567d94c08a85b5ae3f88de550",
+        "dsid_4e83894403a047f99528f28c085b4924",
+        "dsid_22dd4c6841ec41859086ac26c44d752b",
+        "dsid_bcb8c29fa26a4cd4ac3c3b88c1fbd91c",
+        "dsid_dc835379b3a744eb91be420aab9c6ca4",
+        "dsid_be16d4c4f53e45cb8805017f30775987",
+        "dsid_553e1651575a416dae6b92d019d2f9f4",
+        "dsid_c8ef0bd968df45f69175173ffa7a3de7"
+      ],
+      "expected": [
+        "dsid_06464e95b7cc44de8a9677f3260c336e"
+      ]
+    },
+    {
+      "question_id": "qst_0150",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_5af1ed23fd2a4bb3984ec368d0e3b23e",
+        "dsid_616d784f14b14b668e6e803f8f37bdcd",
+        "dsid_de838005256b4fcb9f4b5182641eb5d8",
+        "dsid_58aee2c594664fe984bd4b020fb0fd92",
+        "dsid_1434624689ae478cbdf825558a1e07ed",
+        "dsid_bced6413bb6f414a882fb9cbaf8c7448",
+        "dsid_3dc50b90703947d7a94413da6242fbcf",
+        "dsid_e0c2345f558546409c83a65ac86cdcac",
+        "dsid_bd7caad8adb2405eaa7ad78c4ffb59d7",
+        "dsid_e7ed0e2ff7f24b4b8b3ba456ffcddd80"
+      ],
+      "expected": [
+        "dsid_5af1ed23fd2a4bb3984ec368d0e3b23e"
+      ]
+    },
+    {
+      "question_id": "qst_0174",
+      "question_type": "basic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.25,
+      "retrieved": [
+        "dsid_cb2fc057757e4707966778f1722d5e45",
+        "dsid_06bfcf7dc2e04415a2f2551984dcdd65",
+        "dsid_5205dcb8a61b47bcbe4671b88582a649",
+        "dsid_04b24bf957c047f4b7d8ceefdfde8290",
+        "dsid_f2f019c122154edc8b21f56879661043",
+        "dsid_7b3c3514f7ee41bdbf18d2274e9226ec",
+        "dsid_52c08207d7e544beb932746851ceb490",
+        "dsid_8443a06dd6d1445aa6f370bf1f289bee",
+        "dsid_b5ec1c6740394604836e212c2d43aeb0",
+        "dsid_146ae180cb1a4f3da23966f413fa0fe3"
+      ],
+      "expected": [
+        "dsid_04b24bf957c047f4b7d8ceefdfde8290"
+      ]
+    },
+    {
+      "question_id": "qst_0183",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.5,
+      "retrieved": [
+        "dsid_5f61c83be49d4423ac361b96df204aa6",
+        "dsid_693c023c88264795a7e98c7737e6459e",
+        "dsid_b43052840181442ebb9f49e465bfc756",
+        "dsid_87250c7e7b0b452680207ee1f1c0d8fc",
+        "dsid_8f0301d7b2414031b392da5566f98ce6",
+        "dsid_b9e4f67455d7490584b315b4468750e2",
+        "dsid_b3c7790a123d4c239607ab1997848b13",
+        "dsid_e41f25b656034d84a2071619c87fb680",
+        "dsid_2add37caccb641db8f1d608bc5878847",
+        "dsid_b07d61a112674554bc8677fe7cf2af86"
+      ],
+      "expected": [
+        "dsid_693c023c88264795a7e98c7737e6459e"
+      ]
+    },
+    {
+      "question_id": "qst_0190",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_c65a051d11bf421da70978bdf254614b",
+        "dsid_826be55e005943e8a3de2087e4634bb6",
+        "dsid_cb2fc057757e4707966778f1722d5e45",
+        "dsid_f600d90460b84df9b4c59e12854a849e",
+        "dsid_c18498c8d3d34490a9df36f29d79b66c",
+        "dsid_e08cfbff5d6449deb1ec0e1397663e2e",
+        "dsid_80b184a7b1f24b85b4a9380ed38926cc",
+        "dsid_ed87dec4de4c4759a031e27d9de009eb",
+        "dsid_c0ecd55042c8494a86c42d8b8e02ab60",
+        "dsid_174fa72d14404b7bbbeff68ac47c57d8"
+      ],
+      "expected": [
+        "dsid_b02e6ce0d9814b35af846c309c25e551"
+      ]
+    },
+    {
+      "question_id": "qst_0197",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_8cc9488676c647e2a22ee8b8bc7e890a",
+        "dsid_cbcf4cd9ad4b41feab86da12adbd026d",
+        "dsid_4c4f555d4d6e4beaad6a98f375453894",
+        "dsid_62bb0bb7958f4c97975d8d606f4eeb5a",
+        "dsid_617e4ec39bb345cb9d8feefed2eec967",
+        "dsid_c9cc1fb8593846a4b42ddad7f5cb8c99",
+        "dsid_fd174b2b53d64261949bbde255bc76c9",
+        "dsid_2c23337bcf5443c1bcca72e3625528ca",
+        "dsid_4fae4e0300194d4a972c8c230b159125",
+        "dsid_9c8cb10d65324c03a8ededbd98c1b058"
+      ],
+      "expected": [
+        "dsid_25b0de9bfa854d3c9acfa961555c9d45"
+      ]
+    },
+    {
+      "question_id": "qst_0210",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 1.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.1,
+      "retrieved": [
+        "dsid_150a9422c5334028b2c8c99949b91037",
+        "dsid_98e4612d64db4f9ebcdc3098c2c8b33d",
+        "dsid_553e1651575a416dae6b92d019d2f9f4",
+        "dsid_201b863de76c4e7298b6af8735e07718",
+        "dsid_a0907f47cb564307ae1ca41abe3f6f46",
+        "dsid_73e736d5c25a4695832347cba3d99118",
+        "dsid_878345dce49b4430af776d515cb70673",
+        "dsid_0b0fc2079f46439992aa4a06d0c7df0f",
+        "dsid_b4cc30439c9f4df6985559299a84a93f",
+        "dsid_b4bd83b46612452e858bc02b380082e2"
+      ],
+      "expected": [
+        "dsid_b4bd83b46612452e858bc02b380082e2"
+      ]
+    },
+    {
+      "question_id": "qst_0216",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 1.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.14285714285714285,
+      "retrieved": [
+        "dsid_177d4e387c764ff59fbc03f7cad66195",
+        "dsid_2c23337bcf5443c1bcca72e3625528ca",
+        "dsid_98e4612d64db4f9ebcdc3098c2c8b33d",
+        "dsid_617e4ec39bb345cb9d8feefed2eec967",
+        "dsid_e10fd6f37ef64dcd8d64bd005630b69e",
+        "dsid_8a799be0630b45ec8e1a452114f9bbef",
+        "dsid_c175ab6b52fe4226baac85697c562c7d",
+        "dsid_72fa637ea122451f9c1c3e8ae861cc0a",
+        "dsid_8b25872142ed4a09bdfc9526f16a0b66",
+        "dsid_bb270a2227c140f58dd7754c480162d2"
+      ],
+      "expected": [
+        "dsid_c175ab6b52fe4226baac85697c562c7d"
+      ]
+    },
+    {
+      "question_id": "qst_0221",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_7359252dd4a647d4b51d51e098d015d1",
+        "dsid_26706479e22c4633b23626399699f1e6",
+        "dsid_8d853f92798d435eba269fd2e4a10aae",
+        "dsid_4b1d1d26a4d64f3c9f0702e7b1d2d3ef",
+        "dsid_315e559c5115420d8acdb7347ae1a3e3",
+        "dsid_828eaa63ab334020940cb2418f0bf428",
+        "dsid_88e739fcc28d4764b60636b5a2da05e1",
+        "dsid_acab3f167da743889845cd0cced08f45",
+        "dsid_935cde0b517c4925972c711dcf05b3f4",
+        "dsid_40b1c36e577d46f5a2f7baf4528d86ef"
+      ],
+      "expected": [
+        "dsid_5323aeb9f89042c9a62505d409c4d94a"
+      ]
+    },
+    {
+      "question_id": "qst_0222",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.25,
+      "retrieved": [
+        "dsid_f125690b111647cd899471b2257b51cc",
+        "dsid_6d005dbc263b417da446a75b1ccfaf7f",
+        "dsid_b22b2bd5c19940f58372b24895466da8",
+        "dsid_36d7605113204cdca94405cb30fc2c10",
+        "dsid_a52e4714aab64a86b8bf3030e18c8f2d",
+        "dsid_64cdaa0737d84d0b8d852e137fd71660",
+        "dsid_d20e350b858a48449b60d13ca1c4fbf7",
+        "dsid_d9671df790c14a618908e8a054276d55",
+        "dsid_1d13c8843eda40da9487845d4f9505f5",
+        "dsid_a8051b77115b4f45b668db5b5cbb04dd"
+      ],
+      "expected": [
+        "dsid_36d7605113204cdca94405cb30fc2c10"
+      ]
+    },
+    {
+      "question_id": "qst_0234",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_75393a098ca44803ae097c4b2d543199",
+        "dsid_fc1b7b3cc6214deca804e4bd3d49c4d1",
+        "dsid_4440e9a37aa0403982c375ca580c538e",
+        "dsid_5837ad2f4b244832a47cdda832ccbc1f",
+        "dsid_f86236a66b23489ab9de9ca61289a902",
+        "dsid_536e26a9830142c9a49a9bb64e0c5b9d",
+        "dsid_86d02c56abb54f75812b57799a67b64b",
+        "dsid_2e4183d040b341cf843366e2c15402af",
+        "dsid_b9e4f67455d7490584b315b4468750e2",
+        "dsid_a629d42743d649db9988b82a45437129"
+      ],
+      "expected": [
+        "dsid_ad58457891774bd7ba480e0bcd13df3a"
+      ]
+    },
+    {
+      "question_id": "qst_0236",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.5,
+      "retrieved": [
+        "dsid_d2af50e69fa147b2b3e3feae056555cb",
+        "dsid_189583d1a5ed4513a4d709a037098a24",
+        "dsid_2e4183d040b341cf843366e2c15402af",
+        "dsid_7decc93913214492a9ac504273ffb515",
+        "dsid_f1b208f3637e4987aeab371242a5bea5",
+        "dsid_4c07610e94784e0fbc75ccb926dc85d8",
+        "dsid_690aa9e7cbfe4560ad862242935db38f",
+        "dsid_d6ba3415f28a493f849e376d14062cc2",
+        "dsid_39923bcfae1c447f8a70cd50f696e3df",
+        "dsid_fbfb76ed20a943419b6c1285ee6072e6"
+      ],
+      "expected": [
+        "dsid_189583d1a5ed4513a4d709a037098a24"
+      ]
+    },
+    {
+      "question_id": "qst_0248",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.5,
+      "retrieved": [
+        "dsid_7c52f59a57b9405a9fd26c83d43bd2f9",
+        "dsid_0a2cd37d53ff47d4aced289cd9a76fe8",
+        "dsid_50e1629ad060446da86cf9b9c28890bc",
+        "dsid_14bc895cb3a64c71a3632a743dff3cee",
+        "dsid_88e739fcc28d4764b60636b5a2da05e1",
+        "dsid_26706479e22c4633b23626399699f1e6",
+        "dsid_891cb42fa42d4bb39e52022cef85863f",
+        "dsid_eb155de9679145278869cb6f72a57621",
+        "dsid_3591aba33aac4011a80ec45fb8c8ab8c",
+        "dsid_6418143d8b5342cd80b308fdab0b726d"
+      ],
+      "expected": [
+        "dsid_0a2cd37d53ff47d4aced289cd9a76fe8"
+      ]
+    },
+    {
+      "question_id": "qst_0252",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_6f7992198948439fba3b7194cb3f8b4a",
+        "dsid_7e78e23df98246758a9c7c3526d41e13",
+        "dsid_bf0b5fc93872421eaa129262b1b457ec",
+        "dsid_bb8ff87e19ec43afa947c80233d3dbaf",
+        "dsid_020351b5ddd74b02915f995e1e63c434",
+        "dsid_fd174b2b53d64261949bbde255bc76c9",
+        "dsid_b13ad5bec57b452ab6e9fa641c8ae7b9",
+        "dsid_18cd81978ce0425c85555cf5f5a1fff5",
+        "dsid_8b25872142ed4a09bdfc9526f16a0b66",
+        "dsid_007d7d9e9e69435bb2caf3fa809a6a5c"
+      ],
+      "expected": [
+        "dsid_01eaeaf6045941beaeaf74e6170aceea"
+      ]
+    },
+    {
+      "question_id": "qst_0259",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_fc009de77554459b89e6b4340e8eca82",
+        "dsid_662978747ddb47338b62f7d87c391ca2",
+        "dsid_2d5c341c459a432cb8005566bf1051d8",
+        "dsid_63b2418f66cc4697a068fdf3a4146a35",
+        "dsid_eab258523e1a4b23a951c5063f9319c6",
+        "dsid_e706e1b3e7874f169be5f29f97a0d2de",
+        "dsid_4bb945f3de9b4f6aa834d2941fae625f",
+        "dsid_7f6bde5cefa543a7b1943ffaf5a8a9f1",
+        "dsid_5ae656c5449149fa8029551d47d843c3",
+        "dsid_5cdcb318eb6e43a0ad777798b78a049f"
+      ],
+      "expected": [
+        "dsid_fc009de77554459b89e6b4340e8eca82"
+      ]
+    },
+    {
+      "question_id": "qst_0270",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_33de625fcfc045dd967dbc9bdde3a8b4",
+        "dsid_39606fc7f6bd4b98aa9821b31d057bbf",
+        "dsid_826be55e005943e8a3de2087e4634bb6",
+        "dsid_8a0c5430bac64f8da21c2cee5a7f4df5",
+        "dsid_19a14f78be694afd975354d9bd6c45a9",
+        "dsid_79000f2c91674c0ca3995b5b1f79827a",
+        "dsid_cc33c3939651458981a84e6af67081ee",
+        "dsid_c0c93abadf4c438189e23cb45256c6e9",
+        "dsid_263dfde75648465fac5c3e2cf4086b72",
+        "dsid_a0052805fc8c4c4382df79154fbb0659"
+      ],
+      "expected": [
+        "dsid_33de625fcfc045dd967dbc9bdde3a8b4"
+      ]
+    },
+    {
+      "question_id": "qst_0272",
+      "question_type": "semantic",
+      "recall@5": 0.0,
+      "recall@10": 1.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.125,
+      "retrieved": [
+        "dsid_f125690b111647cd899471b2257b51cc",
+        "dsid_acab3f167da743889845cd0cced08f45",
+        "dsid_36d7605113204cdca94405cb30fc2c10",
+        "dsid_2bb0a4d1958848b0939ed64cc2b911ff",
+        "dsid_d20e350b858a48449b60d13ca1c4fbf7",
+        "dsid_b22b2bd5c19940f58372b24895466da8",
+        "dsid_3591aba33aac4011a80ec45fb8c8ab8c",
+        "dsid_329e7ecd6b304c30b61a30e07919e008",
+        "dsid_c4c638c85f2846c89340c593338f4661",
+        "dsid_1a4cc72fb29d4cb4ae1a957a572c0fb1"
+      ],
+      "expected": [
+        "dsid_329e7ecd6b304c30b61a30e07919e008"
+      ]
+    },
+    {
+      "question_id": "qst_0294",
+      "question_type": "semantic",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 0.25,
+      "retrieved": [
+        "dsid_0e9071bb6a8f408c93c68e09731299ab",
+        "dsid_2e4183d040b341cf843366e2c15402af",
+        "dsid_36cc238e32514fc09cfad6e7d1ce7364",
+        "dsid_77351104a57140ac8e065d0a6bcf2046",
+        "dsid_6795c307d599450791ba43d05ad80eab",
+        "dsid_119b46ab039940f38ec2bc8159c56c15",
+        "dsid_70a0264830e34b69aa7c9a0f526cefb0",
+        "dsid_a6efecc786c9436499eb000b8489ae52",
+        "dsid_63b2418f66cc4697a068fdf3a4146a35",
+        "dsid_e1f83eeb04dc4e2090eb456423914184"
+      ],
+      "expected": [
+        "dsid_77351104a57140ac8e065d0a6bcf2046"
+      ]
+    },
+    {
+      "question_id": "qst_0327",
+      "question_type": "intra_document_reasoning",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_69e745b76aa34eab8721ba0c88482ec0",
+        "dsid_f42ce822967d4fb1a92ac433f5ef917a",
+        "dsid_63ff9a2868b444c897f317d9849b94d9",
+        "dsid_37befab212ae4ed9be7ebe612d942658",
+        "dsid_f5301a316efc47e38d5eb3f244b52740",
+        "dsid_858fd59a63d64f5e81a2b8482ba64dbf",
+        "dsid_9e915142025a4b779508196ac05137ec",
+        "dsid_c41ef7a99a6348beaaa083f4e86613e3",
+        "dsid_195ae988780641d1a3d43c0bc84dd403",
+        "dsid_f952b60df24d4736b831a643993aee67"
+      ],
+      "expected": [
+        "dsid_69e745b76aa34eab8721ba0c88482ec0"
+      ]
+    },
+    {
+      "question_id": "qst_0338",
+      "question_type": "intra_document_reasoning",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_06682ba9559b4b2192ffe6dee7a7abba",
+        "dsid_cb1655a7fe93443bb793c4ea6407f419",
+        "dsid_718a5c08e1ef47d38634c3623ace0803",
+        "dsid_3de58c95c57c4e23a115839ba1c25dc3",
+        "dsid_8f0301d7b2414031b392da5566f98ce6",
+        "dsid_b977ebe82cd04d25ae47f315567ddda7",
+        "dsid_62547ff0bb1647eea3e34d526ed1e866",
+        "dsid_f2bcd28eb8f14e7c8006e6f1347ccb92",
+        "dsid_bb270a2227c140f58dd7754c480162d2",
+        "dsid_820b3c18ced144f483eb3f9cb989401f"
+      ],
+      "expected": [
+        "dsid_06682ba9559b4b2192ffe6dee7a7abba"
+      ]
+    },
+    {
+      "question_id": "qst_0353",
+      "question_type": "project_related",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_58bdb9f3bb4241e089f4f2b102765db4",
+        "dsid_a3f94972391244f38ef773c05926af83",
+        "dsid_14ad43f3332449fcba6248d52ca2b4f8",
+        "dsid_8f89c2dbc3054e0c982e854a8f27743a",
+        "dsid_f86236a66b23489ab9de9ca61289a902",
+        "dsid_2e4183d040b341cf843366e2c15402af",
+        "dsid_be6fb5882f9b44118bd6cb5ad09299a8",
+        "dsid_221a41090f8045739f494af4938ffec1",
+        "dsid_e0c1e3cec31d45229facd21eee0fe0cc",
+        "dsid_b0fc567f98e3470bbfdbd21c70c5c7a4"
+      ],
+      "expected": [
+        "dsid_58bdb9f3bb4241e089f4f2b102765db4",
+        "dsid_a3f94972391244f38ef773c05926af83"
+      ]
+    },
+    {
+      "question_id": "qst_0358",
+      "question_type": "project_related",
+      "recall@5": 0.5,
+      "recall@10": 0.75,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_f952b60df24d4736b831a643993aee67",
+        "dsid_330be20dd4224d8dad24eb633121ba06",
+        "dsid_820b3c18ced144f483eb3f9cb989401f",
+        "dsid_69cd1297f520407bbb0cd9a2f0ffb5ce",
+        "dsid_47fc73e2fc294a40bf1c091a73d8e2b1",
+        "dsid_7d347905549f4456b0d2226b47e4aa68",
+        "dsid_30003ef9f591418f87a83821605b1ffe",
+        "dsid_bfc0ca8567d94c08a85b5ae3f88de550",
+        "dsid_c70d63e14aa84195aec43820c018f8b9",
+        "dsid_4a5f521dd19f40b3b9d680a1b7776280"
+      ],
+      "expected": [
+        "dsid_330be20dd4224d8dad24eb633121ba06",
+        "dsid_858fd59a63d64f5e81a2b8482ba64dbf",
+        "dsid_c70d63e14aa84195aec43820c018f8b9",
+        "dsid_f952b60df24d4736b831a643993aee67"
+      ]
+    },
+    {
+      "question_id": "qst_0381",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_865449ae95b044768f33773263bfeaad",
+        "dsid_c0c93abadf4c438189e23cb45256c6e9",
+        "dsid_d844cc30147b49c69ea5275b4993b571",
+        "dsid_5e4fced5bea4475c83a105ac26aeb54b",
+        "dsid_fc9fa49f6ec642848ccd1c35c43b729e",
+        "dsid_826be55e005943e8a3de2087e4634bb6",
+        "dsid_adf4b0636870464f9fd379dcab147388",
+        "dsid_a277ed2dc74c4bad82bc71b534b6356f",
+        "dsid_ec406aef8d0342c78ae27025670daedf",
+        "dsid_b41df051e6dc46c48b36a99c366ee5c5"
+      ],
+      "expected": [
+        "dsid_865449ae95b044768f33773263bfeaad",
+        "dsid_d844cc30147b49c69ea5275b4993b571"
+      ]
+    },
+    {
+      "question_id": "qst_0382",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_7d347905549f4456b0d2226b47e4aa68",
+        "dsid_b6405388375640ac9d2906f55579d584",
+        "dsid_98943148c00b42db859ec2d84649fe04",
+        "dsid_0e0ac7276c864c63a02586fa07ae85e1",
+        "dsid_826be55e005943e8a3de2087e4634bb6",
+        "dsid_c26ed0667010478786643c7b60876179",
+        "dsid_bd7caad8adb2405eaa7ad78c4ffb59d7",
+        "dsid_e190b0de0d27466fa91bfc18b0815311",
+        "dsid_ac94dcaf2e1e4674b2351a8b4177db9e",
+        "dsid_8dfa8794d51e4bec899fb0c795c9ba8c"
+      ],
+      "expected": [
+        "dsid_7d347905549f4456b0d2226b47e4aa68"
+      ]
+    },
+    {
+      "question_id": "qst_0384",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_f8b651a683044ad8964f34f881c63152",
+        "dsid_f877499fe0e946199ceb2486f0ad5ec3",
+        "dsid_98f417e9796b48dcb4483bfe95d34913",
+        "dsid_fb8fe2ba85354a18b777f8e23297f0ed",
+        "dsid_e19fb638c6164a39a4d54dc43a6e9c1c",
+        "dsid_16a01df7a8934d4dbc6097cee6e031c4",
+        "dsid_e757a2d8d46340cd8805e1f6a04247a6",
+        "dsid_0012a01f0c884593a54844fe983b72d9",
+        "dsid_7e78e23df98246758a9c7c3526d41e13",
+        "dsid_52c8ff8e9f9b4ed7a83285d2a9d74e21"
+      ],
+      "expected": [
+        "dsid_f877499fe0e946199ceb2486f0ad5ec3",
+        "dsid_f8b651a683044ad8964f34f881c63152"
+      ]
+    },
+    {
+      "question_id": "qst_0386",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_5e65a1cb22b6464e9f36d0fa2d1f4317",
+        "dsid_e190b0de0d27466fa91bfc18b0815311",
+        "dsid_7fee819d630f414aa1fabfd78fd403e1",
+        "dsid_747bd6fada5d46c7a5021901a98769ba",
+        "dsid_d844cc30147b49c69ea5275b4993b571",
+        "dsid_ff703ca648084e8c90eb628f2a4e650a",
+        "dsid_dcfb08338358403fb7be18607418976b",
+        "dsid_d373a0708d4144d684e495c52c16448a",
+        "dsid_b632b2d6f86f41c6820e52ae56549a35",
+        "dsid_c0c93abadf4c438189e23cb45256c6e9"
+      ],
+      "expected": [
+        "dsid_5e65a1cb22b6464e9f36d0fa2d1f4317"
+      ]
+    },
+    {
+      "question_id": "qst_0394",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_7c08ef109c804c0bb165184b7d78b18c",
+        "dsid_9a5968363fce4f79af38d7702465a121",
+        "dsid_ae1862997ac84bdd895f1bf624158ebe",
+        "dsid_a898d2541b944cdebeec03ec9d9ba130",
+        "dsid_d844cc30147b49c69ea5275b4993b571",
+        "dsid_66ef6e93d06b4f28a69746b5eecac1c8",
+        "dsid_25f57f84507e4f8d99bc5b4006f33bfc",
+        "dsid_158001a370224c3c8039f88867823da9",
+        "dsid_3e991a24c7bc4e91b99eb5846b927558",
+        "dsid_58aee2c594664fe984bd4b020fb0fd92"
+      ],
+      "expected": [
+        "dsid_7c08ef109c804c0bb165184b7d78b18c",
+        "dsid_9a5968363fce4f79af38d7702465a121"
+      ]
+    },
+    {
+      "question_id": "qst_0397",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_d3edd63b9ec54523ad12bd9be3d7e996",
+        "dsid_6d3e0fd1c48b466e9f5a4a5b0a1127a0",
+        "dsid_c0c93abadf4c438189e23cb45256c6e9",
+        "dsid_e10fd6f37ef64dcd8d64bd005630b69e",
+        "dsid_8b0632d5336b47e287d4fdc2773ac662",
+        "dsid_261a4ade6f21403185d98805521b1e1d",
+        "dsid_33de625fcfc045dd967dbc9bdde3a8b4",
+        "dsid_a277ed2dc74c4bad82bc71b534b6356f",
+        "dsid_826be55e005943e8a3de2087e4634bb6",
+        "dsid_166a9f26942b476abdc38469bed367c7"
+      ],
+      "expected": [
+        "dsid_6d3e0fd1c48b466e9f5a4a5b0a1127a0",
+        "dsid_d3edd63b9ec54523ad12bd9be3d7e996"
+      ]
+    },
+    {
+      "question_id": "qst_0400",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_10a7359bb6ad4b959ad2171abdb9f620",
+        "dsid_b52a8760cae1451a9504edcf9ff58e31",
+        "dsid_e751c9e8106d4136aa3753006ad5fa31",
+        "dsid_a8815e6f0b05476a8581f98a718fe89f",
+        "dsid_ea08c39b16de4b76bf74ef89523333f2",
+        "dsid_718a5c08e1ef47d38634c3623ace0803",
+        "dsid_2add37caccb641db8f1d608bc5878847",
+        "dsid_e12b577612fe41c788636333ce45746f",
+        "dsid_c59bf84ca3dd4a01bd754b39683a777b",
+        "dsid_09cae97f8c5a49e688272ab3cf7415da"
+      ],
+      "expected": [
+        "dsid_10a7359bb6ad4b959ad2171abdb9f620",
+        "dsid_b52a8760cae1451a9504edcf9ff58e31"
+      ]
+    },
+    {
+      "question_id": "qst_0404",
+      "question_type": "constrained",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_8f0301d7b2414031b392da5566f98ce6",
+        "dsid_8dfa8794d51e4bec899fb0c795c9ba8c",
+        "dsid_c756129428004d7d91ad12f9d2385e9c",
+        "dsid_0c3d70238d5240838b50b8d7330bbb07",
+        "dsid_f635a207067b406b938ca3b284deb35d",
+        "dsid_b07d61a112674554bc8677fe7cf2af86",
+        "dsid_68a366bd7d8e40bfaf807b12661d0525",
+        "dsid_fe2275e9957c4dd8bbf39ee01d365873",
+        "dsid_02a8844f34014a788fe66ecf6e8d18bc",
+        "dsid_b5c6eec841084ac0be5cc9d83ac3a8a4"
+      ],
+      "expected": [
+        "dsid_8f0301d7b2414031b392da5566f98ce6",
+        "dsid_ad70fa7335294e2988193e2a6645a5ba"
+      ]
+    },
+    {
+      "question_id": "qst_0405",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_b41df051e6dc46c48b36a99c366ee5c5",
+        "dsid_2a502ff5d28242a1ba62637541094931",
+        "dsid_9964e71da61e4a92bf3f53699cabbf95",
+        "dsid_cd763b31682f44f4aef6592ebeb88ade",
+        "dsid_36cc238e32514fc09cfad6e7d1ce7364",
+        "dsid_92b5a60054e340b99e1089b63f87abe0",
+        "dsid_1fe64995cf124ac2ac05b5818290f33d",
+        "dsid_b43052840181442ebb9f49e465bfc756",
+        "dsid_dd7a4557277f4223bd61d11196299ed9",
+        "dsid_30ce3339ae2c41e8b5011ae8e824ef8c"
+      ],
+      "expected": [
+        "dsid_9964e71da61e4a92bf3f53699cabbf95",
+        "dsid_b41df051e6dc46c48b36a99c366ee5c5"
+      ]
+    },
+    {
+      "question_id": "qst_0406",
+      "question_type": "constrained",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_3638bd02227d4882ad0605f1e8b767c0",
+        "dsid_72fa637ea122451f9c1c3e8ae861cc0a",
+        "dsid_2c7a609b7de74c3f996c86751de2f903",
+        "dsid_ebad841acbc545269fc46466bc68825e",
+        "dsid_25f57f84507e4f8d99bc5b4006f33bfc",
+        "dsid_80b184a7b1f24b85b4a9380ed38926cc",
+        "dsid_dc80a70cbf894c16b51fc5b1fb4caca1",
+        "dsid_177d4e387c764ff59fbc03f7cad66195",
+        "dsid_09d52038c96e46baac0cceb55d39bd49",
+        "dsid_ff703ca648084e8c90eb628f2a4e650a"
+      ],
+      "expected": [
+        "dsid_3638bd02227d4882ad0605f1e8b767c0"
+      ]
+    },
+    {
+      "question_id": "qst_0408",
+      "question_type": "constrained",
+      "recall@5": 0.5,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_e190b0de0d27466fa91bfc18b0815311",
+        "dsid_d844cc30147b49c69ea5275b4993b571",
+        "dsid_190d9732b59b411d8a6bcc59fd61b309",
+        "dsid_25f57f84507e4f8d99bc5b4006f33bfc",
+        "dsid_3407ac164f6744d4a2c241e0c5412b59",
+        "dsid_53035d2eb5024effac3aafd3e6ca6e70",
+        "dsid_0a6c6e67d89c4cb4b053a7c04d780d97",
+        "dsid_faf3246a6ce845e6b5df0ae52f439399",
+        "dsid_174fa72d14404b7bbbeff68ac47c57d8",
+        "dsid_bced6413bb6f414a882fb9cbaf8c7448"
+      ],
+      "expected": [
+        "dsid_53035d2eb5024effac3aafd3e6ca6e70",
+        "dsid_e190b0de0d27466fa91bfc18b0815311"
+      ]
+    },
+    {
+      "question_id": "qst_0421",
+      "question_type": "conflicting_info",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+        "dsid_b8ab9778e36543159da49dba3ad9c76d",
+        "dsid_0c59229baffd470e9a04d126bc7c0936",
+        "dsid_1a22e40be91e44b8ab29d0f0ad0475a6",
+        "dsid_690aa9e7cbfe4560ad862242935db38f",
+        "dsid_178ff503c6fc4a4db593eace57e6938a",
+        "dsid_ab31d339784740778f89d5a59027fe9d",
+        "dsid_86c992c9dc7d4cefbfb9f70037c876c5",
+        "dsid_e7f9bb60c0b34cc79380c7e8a5468c34",
+        "dsid_6f1ab3eb8b6140358789c13b5ddb0523"
+      ],
+      "expected": [
+        "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+        "dsid_b8ab9778e36543159da49dba3ad9c76d"
+      ]
+    },
+    {
+      "question_id": "qst_0431",
+      "question_type": "completeness",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_f6e3b7ad413142019dbb5a5fed07f548",
+        "dsid_840703a1cc37438a84e9beb68029d80b",
+        "dsid_076d25e1e98e4c48b597167924ba5148",
+        "dsid_c5301621d7e04b7f870d3436148d784e",
+        "dsid_b5991f3ac2ca47c89015cdf9359706e0",
+        "dsid_ac2fdba09cc24cd98ba60f5da114780c",
+        "dsid_2c3349c503924a8bb8c290ea36f35b43",
+        "dsid_6807c651b55546559733c7c6f8dc133d",
+        "dsid_190d9732b59b411d8a6bcc59fd61b309",
+        "dsid_690aa9e7cbfe4560ad862242935db38f"
+      ],
+      "expected": [
+        "dsid_840703a1cc37438a84e9beb68029d80b",
+        "dsid_f6e3b7ad413142019dbb5a5fed07f548"
+      ]
+    },
+    {
+      "question_id": "qst_0433",
+      "question_type": "completeness",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_cf06e75be4f94156ac338f62e3ee028b",
+        "dsid_8c92178c254d467c9854db67aac7c9be",
+        "dsid_97b25b6f83c542e7b81d6504b5653dcb",
+        "dsid_1d13c8843eda40da9487845d4f9505f5",
+        "dsid_36d7605113204cdca94405cb30fc2c10",
+        "dsid_eaa2f37aa1b64de494f2d9b2e376752e",
+        "dsid_d118c884e50a4805b2fe161a6adb3beb",
+        "dsid_22dd4c6841ec41859086ac26c44d752b",
+        "dsid_f125690b111647cd899471b2257b51cc",
+        "dsid_acab3f167da743889845cd0cced08f45"
+      ],
+      "expected": [
+        "dsid_3e991a24c7bc4e91b99eb5846b927558",
+        "dsid_74ebb73359364bc791707a92a3227e3a",
+        "dsid_8c92178c254d467c9854db67aac7c9be",
+        "dsid_97b25b6f83c542e7b81d6504b5653dcb",
+        "dsid_a898d2541b944cdebeec03ec9d9ba130",
+        "dsid_cf06e75be4f94156ac338f62e3ee028b"
+      ]
+    },
+    {
+      "question_id": "qst_0435",
+      "question_type": "completeness",
+      "recall@5": 0.8333333333333334,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_431b0713c42847bbac15f3354776db68",
+        "dsid_ce60931a1aea428b8186228ee40bb497",
+        "dsid_a134a3fd3c244a52a8d3e1ff515fdf58",
+        "dsid_8116cb3e580543d7bde1c57df351a3f3",
+        "dsid_03e22d519f9b40a5ac61a03e5c4620d3",
+        "dsid_7fc490f8522b486c8f4b665d5189066c",
+        "dsid_fc9fa49f6ec642848ccd1c35c43b729e",
+        "dsid_f86236a66b23489ab9de9ca61289a902",
+        "dsid_d3a3d7204a194eac88aed1d5d331e946",
+        "dsid_095901465e6046b9b1c02cc6c1fd1dde"
+      ],
+      "expected": [
+        "dsid_03e22d519f9b40a5ac61a03e5c4620d3",
+        "dsid_431b0713c42847bbac15f3354776db68",
+        "dsid_7fc490f8522b486c8f4b665d5189066c",
+        "dsid_8116cb3e580543d7bde1c57df351a3f3",
+        "dsid_a134a3fd3c244a52a8d3e1ff515fdf58",
+        "dsid_ce60931a1aea428b8186228ee40bb497"
+      ]
+    },
+    {
+      "question_id": "qst_0437",
+      "question_type": "completeness",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_5bbd2e7b2c314ca590d6b953d1a3c781",
+        "dsid_8cc9488676c647e2a22ee8b8bc7e890a",
+        "dsid_c175ab6b52fe4226baac85697c562c7d",
+        "dsid_cbcf4cd9ad4b41feab86da12adbd026d",
+        "dsid_72fa637ea122451f9c1c3e8ae861cc0a",
+        "dsid_8b622b35d62044fc84de718d427dbae1",
+        "dsid_e3dd5ea601d442c2805683e236306fc8",
+        "dsid_4c4f555d4d6e4beaad6a98f375453894",
+        "dsid_6f7992198948439fba3b7194cb3f8b4a",
+        "dsid_79978ca71b1540e6abf776c3038636d6"
+      ],
+      "expected": [
+        "dsid_0e0ac7276c864c63a02586fa07ae85e1",
+        "dsid_15a9d93cc59c4241a97a7e72f749a216",
+        "dsid_98943148c00b42db859ec2d84649fe04",
+        "dsid_ac94dcaf2e1e4674b2351a8b4177db9e",
+        "dsid_bd7caad8adb2405eaa7ad78c4ffb59d7",
+        "dsid_c0c93abadf4c438189e23cb45256c6e9",
+        "dsid_d373a0708d4144d684e495c52c16448a",
+        "dsid_ec406aef8d0342c78ae27025670daedf",
+        "dsid_ed145ed8c9234a6681359188e2f43345"
+      ]
+    },
+    {
+      "question_id": "qst_0439",
+      "question_type": "completeness",
+      "recall@5": 0.0,
+      "recall@10": 0.0,
+      "hit@5": 0.0,
+      "mrr@10": 0.0,
+      "retrieved": [
+        "dsid_8a799be0630b45ec8e1a452114f9bbef",
+        "dsid_18cd81978ce0425c85555cf5f5a1fff5",
+        "dsid_72fa637ea122451f9c1c3e8ae861cc0a",
+        "dsid_0a6c6e67d89c4cb4b053a7c04d780d97",
+        "dsid_54c2b31af18746adaa5b715e4e92df89",
+        "dsid_e862e984c73a4630a1072927b43f64b1",
+        "dsid_723a1f2360884482a857a05356f04ec8",
+        "dsid_e3e317dbf4ef42239197576caad0f273",
+        "dsid_6ff6ed651535479380bf345a86737ce9",
+        "dsid_da7d8f945d9b4cfdbfdb5923d0767865"
+      ],
+      "expected": [
+        "dsid_4e016427a93c49ffadd31fcdc1dca792",
+        "dsid_a277ed2dc74c4bad82bc71b534b6356f",
+        "dsid_bf7e79dc1331447598c4eebdc5d2897d",
+        "dsid_d3edd63b9ec54523ad12bd9be3d7e996",
+        "dsid_faf3246a6ce845e6b5df0ae52f439399"
+      ]
+    },
+    {
+      "question_id": "qst_0440",
+      "question_type": "completeness",
+      "recall@5": 0.6666666666666666,
+      "recall@10": 0.6666666666666666,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_385fd2388669469e87964b25d6428871",
+        "dsid_50f47a9662ea40858feb7bd975071c96",
+        "dsid_eba5d122d7244ffbb6c20a2487aa1017",
+        "dsid_dd0fe40a2c71489793d566e46e95bb93",
+        "dsid_77ac34ff7201489291a9e96cd473a698",
+        "dsid_10a589a5ee9048d9a33deb4156037171",
+        "dsid_158001a370224c3c8039f88867823da9",
+        "dsid_48b972e72c024d8981ffb4e9a0a6c507",
+        "dsid_57cbafeb36ec45cb8db8a25595600b85",
+        "dsid_6626042e2e414e7785cd5e4f7fd96f48"
+      ],
+      "expected": [
+        "dsid_03042cec7a2344769bca5a624091092e",
+        "dsid_385fd2388669469e87964b25d6428871",
+        "dsid_50f47a9662ea40858feb7bd975071c96",
+        "dsid_b96ce0f550a9437e902636a7628160ca",
+        "dsid_dd0fe40a2c71489793d566e46e95bb93",
+        "dsid_eba5d122d7244ffbb6c20a2487aa1017"
+      ]
+    },
+    {
+      "question_id": "qst_0441",
+      "question_type": "completeness",
+      "recall@5": 0.3333333333333333,
+      "recall@10": 0.3333333333333333,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_4bb945f3de9b4f6aa834d2941fae625f",
+        "dsid_7f6bde5cefa543a7b1943ffaf5a8a9f1",
+        "dsid_eab258523e1a4b23a951c5063f9319c6",
+        "dsid_2293d91f007e4d26b0aa83fa45c0fb15",
+        "dsid_6626042e2e414e7785cd5e4f7fd96f48",
+        "dsid_40ea171d24194791a30fc1877c028dbe",
+        "dsid_1d93c6273a004f22bf4cdc05e6bcc6f4",
+        "dsid_ca1e5783f51c44cf9f792104b580c814",
+        "dsid_a8758440f97344aa899987533e37b32e",
+        "dsid_3cc6e840b1d542fcbf94a375d694fbaa"
+      ],
+      "expected": [
+        "dsid_4bb945f3de9b4f6aa834d2941fae625f",
+        "dsid_7f6bde5cefa543a7b1943ffaf5a8a9f1",
+        "dsid_80e095c2dc1745af86b80d24e27a9857",
+        "dsid_871b6712caf44f8bbfea4d8a15e436b6",
+        "dsid_89889daf6b89426ca90049f313d4324f",
+        "dsid_e2327ad35ceb466489dad854770739bf"
+      ]
+    },
+    {
+      "question_id": "qst_0442",
+      "question_type": "completeness",
+      "recall@5": 0.5,
+      "recall@10": 0.625,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_319db001cae246bbbb16f441b64d9b82",
+        "dsid_89889daf6b89426ca90049f313d4324f",
+        "dsid_190d9732b59b411d8a6bcc59fd61b309",
+        "dsid_2db615f2f6f14cbfae67c62b3c976b27",
+        "dsid_81a7e3e0204d4c6984e0a503d5423314",
+        "dsid_eca097630e444b2d8e30da4b08fcbc4e",
+        "dsid_b99f249a0c334ff38109a99c39cf0e29",
+        "dsid_452dc45d76754cbca8a3674170599633",
+        "dsid_d50f29fb475e4bbea6edf74f7293d2e7",
+        "dsid_f125690b111647cd899471b2257b51cc"
+      ],
+      "expected": [
+        "dsid_190d9732b59b411d8a6bcc59fd61b309",
+        "dsid_2db615f2f6f14cbfae67c62b3c976b27",
+        "dsid_2ee4c1a35c5f4dba9b49efd3e97dd265",
+        "dsid_319db001cae246bbbb16f441b64d9b82",
+        "dsid_81a7e3e0204d4c6984e0a503d5423314",
+        "dsid_914d75cb27ee4a06b3f69e445d715ab4",
+        "dsid_bf7e0df04c8748458b5515c864c48609",
+        "dsid_eca097630e444b2d8e30da4b08fcbc4e"
+      ]
+    },
+    {
+      "question_id": "qst_0444",
+      "question_type": "completeness",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_117e5a150aa94adc86295786bd6b7843",
+        "dsid_40471ba4cd3b430eab3ac0877eef0972",
+        "dsid_e20d004453ea4b9f838597e1a037d209",
+        "dsid_2ad75f27c36b492f847d5b9c63492e4b",
+        "dsid_92b5a60054e340b99e1089b63f87abe0",
+        "dsid_22dd4c6841ec41859086ac26c44d752b",
+        "dsid_783f093d287e47138da6d07aa83cf4a6",
+        "dsid_06464e95b7cc44de8a9677f3260c336e",
+        "dsid_b99f249a0c334ff38109a99c39cf0e29",
+        "dsid_b9f4e93c36ee4523a0741d06f47651cd"
+      ],
+      "expected": [
+        "dsid_117e5a150aa94adc86295786bd6b7843",
+        "dsid_2ad75f27c36b492f847d5b9c63492e4b",
+        "dsid_40471ba4cd3b430eab3ac0877eef0972",
+        "dsid_5cde26f232454906879617dab1800fae",
+        "dsid_92d0d471ddc941288bcb51b3ded6ec36",
+        "dsid_d8d194e311b9482cb38c61134b6d26fa"
+      ]
+    },
+    {
+      "question_id": "qst_0445",
+      "question_type": "completeness",
+      "recall@5": 0.125,
+      "recall@10": 0.125,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_2ce9ae40d5d347c1add2b31c4d5a8c3c",
+        "dsid_117e5a150aa94adc86295786bd6b7843",
+        "dsid_2ad75f27c36b492f847d5b9c63492e4b",
+        "dsid_1712d3a03687428b8cf604b05c14980d",
+        "dsid_7f6bde5cefa543a7b1943ffaf5a8a9f1",
+        "dsid_143e6a35a83940dda9eba2f10141c4af",
+        "dsid_85ff9fe4f5a6416d872236c7c64fa930",
+        "dsid_e20d004453ea4b9f838597e1a037d209",
+        "dsid_cf3c1b184cce41eeb5acb92ad49b6ba1",
+        "dsid_be15e983940742569d406039294dc7f4"
+      ],
+      "expected": [
+        "dsid_04e98bd61eac4ec89e3fc13c38de1b8e",
+        "dsid_2b7848a8491749f8b9b9a8c13f78445f",
+        "dsid_2ce9ae40d5d347c1add2b31c4d5a8c3c",
+        "dsid_2dab968306594149a14ef27b2a1641d1",
+        "dsid_32c5e7ca0e2e4eadac78b01a35cfed7a",
+        "dsid_a54a2f8553804d34986f42a49907b9d0",
+        "dsid_cb0d800639e84d68ae035596c7f6f1f8",
+        "dsid_e82eadf0700f4e6db8eecc460c4cac44"
+      ]
+    },
+    {
+      "question_id": "qst_0447",
+      "question_type": "completeness",
+      "recall@5": 0.5,
+      "recall@10": 0.6666666666666666,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_452dc45d76754cbca8a3674170599633",
+        "dsid_8c3d5e26a1c841199d3bcd7aea5d495e",
+        "dsid_e3dd5ea601d442c2805683e236306fc8",
+        "dsid_5d509e588f994166a2ccc6e39cbf6cb5",
+        "dsid_840703a1cc37438a84e9beb68029d80b",
+        "dsid_e5fe3fd0cf444668a64970ec00818f46",
+        "dsid_85ff9fe4f5a6416d872236c7c64fa930",
+        "dsid_363b6658e9524c3cbadeb4579d4ac7e0",
+        "dsid_92b5a60054e340b99e1089b63f87abe0",
+        "dsid_ec081c1ce37544569f3e4a19dbfd5377"
+      ],
+      "expected": [
+        "dsid_452dc45d76754cbca8a3674170599633",
+        "dsid_5d509e588f994166a2ccc6e39cbf6cb5",
+        "dsid_6807c651b55546559733c7c6f8dc133d",
+        "dsid_8c3d5e26a1c841199d3bcd7aea5d495e",
+        "dsid_ac2fdba09cc24cd98ba60f5da114780c",
+        "dsid_e5fe3fd0cf444668a64970ec00818f46"
+      ]
+    },
+    {
+      "question_id": "qst_0457",
+      "question_type": "miscellaneous",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_bb14e2f3925b4e27829c4f3c1aea3af1",
+        "dsid_8cb8070d41604b67901e60da07713d92",
+        "dsid_3407ac164f6744d4a2c241e0c5412b59",
+        "dsid_7d1fc7a541ba4b2f93695948951061b0",
+        "dsid_e7359c8e34fb486c9ee7ea4d69f68ded",
+        "dsid_a5c5f94650aa4795b9607ace51ba5ea0",
+        "dsid_150a9422c5334028b2c8c99949b91037",
+        "dsid_1d13c8843eda40da9487845d4f9505f5",
+        "dsid_36d7605113204cdca94405cb30fc2c10",
+        "dsid_e0b0483686f042669c8e0269a8c2a7d2"
+      ],
+      "expected": [
+        "dsid_bb14e2f3925b4e27829c4f3c1aea3af1"
+      ]
+    },
+    {
+      "question_id": "qst_0458",
+      "question_type": "miscellaneous",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_8cb8070d41604b67901e60da07713d92",
+        "dsid_bb14e2f3925b4e27829c4f3c1aea3af1",
+        "dsid_d283ff2efa944227b3bcad9a4e3d28f4",
+        "dsid_c1a652436b2e4c949f5de9f5da227cd7",
+        "dsid_8cc2259b3c5e4819b0475f7ea9eccd00",
+        "dsid_4a06930e84024d8e9c638ddeb3d28714",
+        "dsid_04332f00bf7e4b19af379cbc8c01bc0d",
+        "dsid_e98dcb0e31924d5797590e50ecc32c2f",
+        "dsid_f02e3d68e81941f9a6c6c1cb6b38e004",
+        "dsid_b0fc567f98e3470bbfdbd21c70c5c7a4"
+      ],
+      "expected": [
+        "dsid_8cb8070d41604b67901e60da07713d92"
+      ]
+    },
+    {
+      "question_id": "qst_0469",
+      "question_type": "miscellaneous",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "hit@5": 1.0,
+      "mrr@10": 1.0,
+      "retrieved": [
+        "dsid_c1a652436b2e4c949f5de9f5da227cd7",
+        "dsid_f2fe7b76657944a39962395c20287bf9",
+        "dsid_2eab768a13224d868db2e06cd37bac71",
+        "dsid_d283ff2efa944227b3bcad9a4e3d28f4",
+        "dsid_7ee11e6b88cc44dea43922a19802ef50",
+        "dsid_1c60dc8fa03349cd8e67df7139ba91d5",
+        "dsid_c4c638c85f2846c89340c593338f4661",
+        "dsid_19a14f78be694afd975354d9bd6c45a9",
+        "dsid_14bc895cb3a64c71a3632a743dff3cee",
+        "dsid_bb270a2227c140f58dd7754c480162d2"
+      ],
+      "expected": [
+        "dsid_c1a652436b2e4c949f5de9f5da227cd7"
+      ]
+    }
+  ]
+}

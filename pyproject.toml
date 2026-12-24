@@ -37,6 +37,7 @@ dependencies = [
     "tiktoken>=0.14.0",
     "redis>=8.2.1",
     "python-multipart>=0.0.37",
+    "deepeval>=2.6.7",
 ]
 
 [dependency-groups]
