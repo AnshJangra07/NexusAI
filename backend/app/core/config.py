@@ -107,12 +107,14 @@ class Settings(BaseSettings):
     # Database created inside every organization-specific Chroma tenant.
     chroma_database_name: str = "rag_app"
 
-    # Default number of relevant chunks returned during retrieval.
-    retrieval_top_k: int = Field(
-        default=5,
-        ge=1,
-        le=50,
-    )
+    # Optional second-stage retrieval. Candidate depth is separate from API top-k.
+    retrieval_reranking_enabled: bool = False
+    reranker_model_name: str = "BAAI/bge-reranker-v2-m3"
+    reranker_device: Literal["cpu", "cuda"] = "cpu"
+    reranker_fp16: bool = False
+    reranker_candidate_k: int = Field(default=50, ge=1, le=50)
+    reranker_batch_size: int = Field(default=4, ge=1, le=64)
+    reranker_max_length: int = Field(default=1024, ge=1, le=8192)
 
     # Qdrant configuration
 

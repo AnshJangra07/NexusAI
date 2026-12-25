@@ -57,9 +57,7 @@ from backend.app.ingestion.processors.text_cleaner import (
 from backend.app.rate_limiting.dependencies import (
     require_user_rate_limit,
 )
-from backend.app.retrieval import (
-    RetrievalService,
-)
+from backend.app.retrieval.factory import get_retrieval_service
 from backend.app.services.document_ingestion import (
     DocumentIngestionService,
 )
@@ -222,11 +220,7 @@ async def rag_query(
         knowledge_base_id=(request.knowledge_base_id),
     )
 
-    retrieval_service = RetrievalService(
-        vector_store=vector_store,
-        default_k=(settings.retrieval_top_k),
-        max_k=20,
-    )
+    retrieval_service = get_retrieval_service(vector_store=vector_store)
 
     generation_service = GroundedAnswerService(
         llm_provider=(llm_provider),

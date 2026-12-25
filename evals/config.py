@@ -2,7 +2,7 @@ import atexit
 
 from backend.app.core.config import settings
 from backend.app.embeddings.factory import get_embedding_provider
-from backend.app.retrieval.service import RetrievalService
+from backend.app.retrieval.factory import get_retrieval_service
 from backend.app.vectorstores.qdrant_store import (
    QdrantVectorStore,
    close_shared_qdrant_client,
@@ -101,11 +101,7 @@ def build_read_only_retrieval_service():
    store._dimension = vector_config.size
    store._collection_ready = True
 
-   retrieval_service = RetrievalService(
-      vector_store=store,
-      default_k=5,
-      max_k=20
-   )
+   retrieval_service = get_retrieval_service(vector_store=store)
 
    print("Qdrant evaluation connection verified.")
    print(f"Collection: {store.collection_name}")

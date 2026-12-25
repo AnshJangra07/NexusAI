@@ -41,6 +41,11 @@ class VectorStoreProtocol(Protocol):
         """Return documents semantically relevant to the query."""
 
 
+class RerankerProtocol(Protocol):
+    def rerank(self, query: str, documents: list[Document]) -> list[Document]:
+        """Return the supplied documents ordered by descending relevance."""
+
+
 @dataclass(frozen=True, slots=True)
 class RetrievedChunk:
     """One normalized chunk returned by semantic retrieval."""
@@ -75,7 +80,7 @@ class RetrievalService:
     Retrieves user-isolated document chunks and prepares LLM context.
 
     User and knowledge-base isolation are enforced by the scoped
-    ChromaVectorStore instance supplied to this service.
+    vector-store instance supplied to this service.
     """
 
     def __init__(
@@ -85,6 +90,8 @@ class RetrievalService:
         default_k: int = 4,
         max_k: int = 20,
         max_query_characters: int = 4000,
+        reranker: RerankerProtocol | None = None,
+        reranker_candidate_k: int = 50,
     ) -> None:
         if default_k < 1:
             raise ValueError("default_k must be at least 1.")
@@ -95,6 +102,11 @@ class RetrievalService:
         if max_query_characters < 1:
             raise ValueError("max_query_characters must be at least 1.")
 
+        if not 1 <= reranker_candidate_k <= 50:
+            raise ValueError("reranker_candidate_k must be between 1 and 50.")
+
+        self.reranker = reranker
+        self.reranker_candidate_k = reranker_candidate_k
         self.vector_store = vector_store
         self.default_k = default_k
         self.max_k = max_k
@@ -112,13 +124,29 @@ class RetrievalService:
         normalized_query = self._normalize_query(query)
         effective_k = self._validate_k(k)
 
+        candidate_k = (
+            max(effective_k, self.reranker_candidate_k)
+            if self.reranker is not None
+            else effective_k
+        )
+
         try:
             documents = await asyncio.to_thread(
                 self.vector_store.similarity_search,
                 normalized_query,
-                k=effective_k,
+                k=candidate_k,
                 document_id=document_id,
             )
+            candidate_count = len(documents)
+
+            if self.reranker is not None and len(documents) > 1:
+                documents = await asyncio.to_thread(
+                    self.reranker.rerank,
+                    normalized_query,
+                    documents,
+                )
+
+            documents = documents[:effective_k]
         except AppError:
             raise
         except Exception as exc:
@@ -157,6 +185,9 @@ class RetrievalService:
             query_length=len(normalized_query),
             requested_results=effective_k,
             result_count=len(chunks),
+            candidate_k=candidate_k,
+            candidate_count=candidate_count,
+            reranking_enabled=self.reranker is not None,
             document_id=document_id,
         )
 
