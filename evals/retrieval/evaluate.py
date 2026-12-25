@@ -1,104 +1,115 @@
 
 import argparse
-import asyncio
+import json
+from pathlib import Path
+from statistics import mean, median
 
 from deepeval import evaluate
 from deepeval.test_case import LLMTestCase
 
-from evals.config import build_read_only_retrieval_service
-from evals.dataset import load_retrieval_dataset
-from evals.retrieval.metrics import RecallAtKMetric
+from evals.retrieval.metrics import (
+   RecallAtKMetric,
+   PrecisionAtKMetric,
+   HitAtKMetric,
+   MRRAtKMetric,
+   NDCGAtKMetric,
+)
 
 
-TOP_K = 10
+REPORTS_DIR = (
+   Path(__file__).resolve().parents[1] / "reports"
+)
 
 
-async def build_test_cases(
-   limit: int | None = None,
-) -> list[LLMTestCase]:
+def load_results(path: Path):
 
-   questions = load_retrieval_dataset()
+   with path.open(encoding="utf-8") as file:
+      rows = [
+         json.loads(line)
+         for line in file
+         if line.strip()
+      ]
 
-   if limit is not None:
-      questions = questions[:limit]
+   if not rows:
+      raise ValueError("No retrieval results found.")
 
-   service = build_read_only_retrieval_service()
+   return rows
+
+
+def build_test_cases(rows):
 
    test_cases = []
 
-   for index, question in enumerate(questions, start=1):
+   for row in rows:
 
-      print(
-         f"[{index}/{len(questions)}] "
-         f"Retrieving: {question.question_id}"
+      if row["top_k"] < 10:
+         raise ValueError(
+               "Evaluation requires retrieval depth >= 10."
+         )
+
+      chunks = row["retrieved_chunks"]
+
+      test_cases.append(
+         LLMTestCase(
+               input=row["question"],
+               actual_output="",
+               expected_output=row["expected_answer"],
+               retrieval_context=[
+                  chunk["content"]
+                  for chunk in chunks
+               ],
+               additional_metadata={
+                  "question_id": row["question_id"],
+                  "question_type": row["question_type"],
+                  "relevant_document_ids": (
+                     row["relevant_document_ids"]
+                  ),
+                  "retrieved_document_ids": [
+                     chunk["document_id"]
+                     for chunk in chunks
+                  ],
+                  "retrieved_chunk_ids": [
+                     chunk["chunk_id"]
+                     for chunk in chunks
+                  ],
+               },
+         )
       )
-
-      result = await service.retrieve(
-         query=question.question,
-         k=TOP_K,
-      )
-
-      retrieved_document_ids = [
-         chunk.document_id
-         for chunk in result.chunks
-      ]
-
-      retrieved_chunk_ids = [
-         chunk.chunk_id
-         for chunk in result.chunks
-      ]
-
-      test_case = LLMTestCase(
-         input=question.question,
-         actual_output="",
-         expected_output=question.expected_answer,
-
-         retrieval_context=[
-               chunk.content
-               for chunk in result.chunks
-         ],
-
-         additional_metadata={
-               "question_id": question.question_id,
-               "question_type": question.question_type,
-
-               "relevant_document_ids": list(
-                  question.relevant_document_ids
-               ),
-
-               "retrieved_document_ids": (
-                  retrieved_document_ids
-               ),
-
-               "retrieved_chunk_ids": (
-                  retrieved_chunk_ids
-               ),
-         },
-      )
-
-      test_cases.append(test_case)
 
    return test_cases
 
 
-def run_evaluation(limit: int | None = None):
+def get_metrics():
 
-   test_cases = asyncio.run(
-      build_test_cases(limit=limit)
-   )
-
-   metrics = [
+   return [
       RecallAtKMetric(k=5, threshold=0.7),
-      RecallAtKMetric(k=10, threshold=0.7),
+      RecallAtKMetric(k=10, threshold=0.8),
+
+      PrecisionAtKMetric(k=5, threshold=0.0),
+      PrecisionAtKMetric(k=10, threshold=0.0),
+
+      HitAtKMetric(k=5, threshold=1.0),
+      HitAtKMetric(k=10, threshold=1.0),
+
+      MRRAtKMetric(k=10, threshold=0.5),
+      NDCGAtKMetric(k=10, threshold=0.7),
    ]
+
+
+def run_evaluation(input_path: Path, output_path: Path):
+
+   rows = load_results(input_path)
+   test_cases = build_test_cases(rows)
+   metrics = get_metrics()
+
+   print(f"Evaluating {len(test_cases)} questions.")
 
    results = evaluate(
       test_cases=test_cases,
       metrics=metrics,
    )
 
-   print("\nMEAN RETRIEVAL SCORES")
-   print("=" * 50)
+   summary = {}
 
    for metric in metrics:
 
@@ -113,40 +124,99 @@ def run_evaluation(limit: int | None = None):
 
       if len(scores) != len(test_cases):
          raise RuntimeError(
-               f"Incomplete results for {metric.__name__}: "
+               f"Incomplete evaluation for "
+               f"{metric.__name__}: "
                f"{len(scores)}/{len(test_cases)}"
          )
 
-      mean_score = sum(scores) / len(scores)
+      summary[metric.__name__] = mean(scores)
 
-      print(
-         f"{metric.__name__}: "
-         f"{mean_score:.4f} "
-         f"(n={len(scores)})"
-      )
+   latencies = [
+      row["latency_ms"]
+      for row in rows
+   ]
 
-   return results
+   report = {
+      "dataset": "EnterpriseRAG-Bench Confluence subset",
+      "questions_evaluated": len(test_cases),
+      "metrics": summary,
+      "latency_ms": {
+         "mean": mean(latencies),
+         "median": median(latencies),
+         "min": min(latencies),
+         "max": max(latencies),
+      },
+      "test_results": [
+         {
+            "question_id": row["question_id"],
+            "question_type": row["question_type"],
+            "question": row["question"],
+            "expected_answer": row["expected_answer"],
+            "latency_ms": row["latency_ms"],
+            "metrics": [
+                  {
+                     "name": metric.name,
+                     "score": metric.score,
+                     "threshold": metric.threshold,
+                     "success": metric.success,
+                     "reason": metric.reason,
+                     "error": metric.error,
+                  }
+                  for metric in result.metrics_data
+            ],
+         }
+         for row, result in zip(
+            rows,
+            results.test_results,
+            strict=True,
+         )
+      ],
+   }
+
+   output_path.parent.mkdir(
+      parents=True,
+      exist_ok=True,
+   )
+
+   output_path.write_text(
+      json.dumps(
+         report,
+         indent=2,
+         ensure_ascii=False,
+      ),
+      encoding="utf-8",
+   )
+
+   print("\nRETRIEVAL EVALUATION SUMMARY")
+   print("=" * 50)
+
+   for name, score in summary.items():
+      print(f"{name:<20} {score:.4f}")
+
+   print(f"\nMean latency: {mean(latencies):.2f} ms")
+   print(f"Median latency: {median(latencies):.2f} ms")
+   print(f"\nReport saved to: {output_path}")
 
 
 def main():
 
-   parser = argparse.ArgumentParser(
-      description="DeepEval retrieval evaluation"
+   parser = argparse.ArgumentParser()
+
+   parser.add_argument(
+      "--input",
+      type=Path,
+      default=REPORTS_DIR / "retrieval_results.jsonl",
    )
 
    parser.add_argument(
-      "--limit",
-      type=int,
-      default=None,
-      help="Maximum number of questions to evaluate.",
+      "--output",
+      type=Path,
+      default=REPORTS_DIR / "retrieval_metrics.json",
    )
 
    args = parser.parse_args()
 
-   if args.limit is not None and args.limit < 1:
-      parser.error("--limit must be positive.")
-
-   run_evaluation(limit=args.limit)
+   run_evaluation(args.input, args.output)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,241 @@
+{
+  "dataset": "EnterpriseRAG-Bench Confluence subset",
+  "questions_evaluated": 3,
+  "metrics": {
+    "Recall@5": 0.6666666666666666,
+    "Recall@10": 1.0,
+    "Precision@5": 0.13333333333333333,
+    "Precision@10": 0.1,
+    "Hit@5": 0.6666666666666666,
+    "Hit@10": 1.0,
+    "MRR@10": 0.7142857142857143,
+    "nDCG@10": 0.7777777777777778
+  },
+  "latency_ms": {
+    "mean": 501.5985666686902,
+    "median": 372.75270000100136,
+    "min": 286.65010000258917,
+    "max": 845.39290000248
+  },
+  "test_results": [
+    {
+      "question_id": "qst_0011",
+      "question_type": "basic",
+      "question": "How long is the validity period for the telemetry driven runbook author certification from the operator training bootcamp?",
+      "expected_answer": "The \"Telemetry-Driven Runbook Author (Redwood)\" certification is valid for 18 months.",
+      "latency_ms": 845.39290000248,
+      "metrics": [
+        {
+          "name": "Recall@5",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Recall@5 = 1.0000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Recall@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Recall@10 = 1.0000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Precision@5",
+          "score": 0.2,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Precision@5 = 0.2000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Precision@10",
+          "score": 0.1,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Precision@10 = 0.1000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Hit@5",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Hit@5 = 1.0000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Hit@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Hit@10 = 1.0000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "MRR@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "MRR@10 = 1.0000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "nDCG@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "nDCG@10 = 1.0000. Matched documents: ['dsid_46a4cb87db414e769f2df86f01626948']. Missed documents: [].",
+          "error": null
+        }
+      ]
+    },
+    {
+      "question_id": "qst_0013",
+      "question_type": "basic",
+      "question": "What is the recommended two-stage process for rotating the signing credentials used by GPU image build and promotion pipelines, including how to cut over safely and roll back if something goes wrong?",
+      "expected_answer": "The document recommends a two-phase credential rotation protocol. **Phase A (Preflight, no live swap):** provision a new KMS key version and point the signing alias (kms/gpu-image-signer) at the new version in a feature-flagged/test mode; run test signings and confirm the attestation service accepts the new key version; perform a shadow cross-account copy using the ephemeral CI role and the new signing metadata; then monitor for ~24 hours (or three release windows) for pull/auth regressions. **Phase B (Cutover):** schedule a change window, atomically swap the KMS alias to the new key version, revoke short-lived CI credentials tied to the previous version after a 5-minute grace and rotate ephemeral role sessions, then promote a canary image signed with the new key and watch canary health (latency/error) for ~20 minutes before full fleet promotion; if anything triggers, roll back by reverting the alias to the prior key version and mark the new key version as revocation-pending for forensic review.",
+      "latency_ms": 372.75270000100136,
+      "metrics": [
+        {
+          "name": "Recall@5",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Recall@5 = 1.0000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Recall@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Recall@10 = 1.0000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Precision@5",
+          "score": 0.2,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Precision@5 = 0.2000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Precision@10",
+          "score": 0.1,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Precision@10 = 0.1000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Hit@5",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Hit@5 = 1.0000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Hit@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Hit@10 = 1.0000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "MRR@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "MRR@10 = 1.0000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "nDCG@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "nDCG@10 = 1.0000. Matched documents: ['dsid_f1b208f3637e4987aeab371242a5bea5']. Missed documents: [].",
+          "error": null
+        }
+      ]
+    },
+    {
+      "question_id": "qst_0016",
+      "question_type": "basic",
+      "question": "What is the company policy for how long contractor access should last by default before it expires, according to the access and permissions playbook?",
+      "expected_answer": "Contractor access is enforced to expire by default after 30 days unless it is renewed.",
+      "latency_ms": 286.65010000258917,
+      "metrics": [
+        {
+          "name": "Recall@5",
+          "score": 0.0,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Recall@5 = 0.0000. Matched documents: []. Missed documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977'].",
+          "error": null
+        },
+        {
+          "name": "Recall@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Recall@10 = 1.0000. Matched documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Precision@5",
+          "score": 0.0,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Precision@5 = 0.0000. Matched documents: []. Missed documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977'].",
+          "error": null
+        },
+        {
+          "name": "Precision@10",
+          "score": 0.1,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Precision@10 = 0.1000. Matched documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "Hit@5",
+          "score": 0.0,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "Hit@5 = 0.0000. Matched documents: []. Missed documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977'].",
+          "error": null
+        },
+        {
+          "name": "Hit@10",
+          "score": 1.0,
+          "threshold": 0.7,
+          "success": true,
+          "reason": "Hit@10 = 1.0000. Matched documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "MRR@10",
+          "score": 0.14285714285714285,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "MRR@10 = 0.1429. Matched documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977']. Missed documents: [].",
+          "error": null
+        },
+        {
+          "name": "nDCG@10",
+          "score": 0.3333333333333333,
+          "threshold": 0.7,
+          "success": false,
+          "reason": "nDCG@10 = 0.3333. Matched documents: ['dsid_ba7d1565b0694e359983bccaa4bf5977']. Missed documents: [].",
+          "error": null
+        }
+      ]
+    }
+  ]
+}

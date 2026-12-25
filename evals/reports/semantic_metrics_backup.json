@@ -1,0 +1,117 @@
+{
+  "config": {
+    "input_hash": "3bdd11bc5b5101b5c0d3c8bfd6ecd85dc0d2c5d52111d26b9aed5f1bea45442f",
+    "judge_model": "Groq/openai/gpt-oss-120b",
+    "top_k": 5,
+    "threshold": 0.7,
+    "deepeval_version": "4.3.7",
+    "evaluator_version": 1,
+    "judge_code_hash": "39e794ce43a4d049a7e439f84c03141945f2399f59c47efc986a00d759cf4088",
+    "evaluator_code_hash": "ccbc5c39e3ada3364c097f861293b3135521de2d7432c3f94503b342ef09db88"
+  },
+  "questions": 1,
+  "expected_evaluations": 3,
+  "summary": {
+    "contextual_precision": {
+      "mean_score": 1.0,
+      "completed": 1,
+      "failed": 0,
+      "pending": 0,
+      "pass_rate": 1.0
+    },
+    "contextual_recall": {
+      "mean_score": 1.0,
+      "completed": 1,
+      "failed": 0,
+      "pending": 0,
+      "pass_rate": 1.0
+    },
+    "contextual_relevancy": {
+      "mean_score": 0.017241379310344827,
+      "completed": 1,
+      "failed": 0,
+      "pending": 0,
+      "pass_rate": 0.0
+    }
+  },
+  "current_run_usage": {
+    "requests": 16,
+    "prompt_tokens": 12172,
+    "completion_tokens": 9048,
+    "total_tokens": 21220
+  },
+  "latest_record_usage": {
+    "requests": 16,
+    "prompt_tokens": 12172,
+    "completion_tokens": 9048,
+    "total_tokens": 21220
+  },
+  "results": [
+    {
+      "question_id": "qst_0011",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T19:40:37.256121+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": "The score is 1.00 because the first two nodes directly provide the validity period – node 1 says \"The document explicitly states the certificate \\\"Telemetry-Driven Runbook Author (Redwood)\\\" is valid for 18 months.\" and node 2 notes \"It includes the line \\\"Certificate: \\\\\\\"Telemetry-Driven Runbook Author (Redwood)\\\\\\\" valid for 18 months\\\"\" – while nodes 3‑5 are irrelevant, offering no mention of the certification duration, so the irrelevant nodes are correctly ranked lower.",
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 2,
+        "prompt_tokens": 2940,
+        "completion_tokens": 1541,
+        "total_tokens": 4481
+      },
+      "evaluation_latency_ms": 4117.159600005834,
+      "fingerprint": "8307c4655e4f6c5bae6f7a52560b6afd05a90409c23707e66fb0c83f12d0eecb"
+    },
+    {
+      "question_id": "qst_0011",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T19:40:41.376730+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": "The score is 1 because sentence 1 is directly supported by node 2 in the retrieval context.",
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 2,
+        "prompt_tokens": 2600,
+        "completion_tokens": 436,
+        "total_tokens": 3036
+      },
+      "evaluation_latency_ms": 5400.291199999629,
+      "fingerprint": "8307c4655e4f6c5bae6f7a52560b6afd05a90409c23707e66fb0c83f12d0eecb"
+    },
+    {
+      "question_id": "qst_0011",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T19:40:46.774431+00:00",
+      "status": "completed",
+      "score": 0.017241379310344827,
+      "reason": "The score is 0.02 because almost all retrieved statements are unrelated to the certification’s validity period (e.g., \"Runbook Writing and Telemetry Bootcamp Curriculum — Operator Training Summary...\" and many others listed in the irrelevancy reasons), while only one statement directly answers the question: \"Certificate: \\\"Telemetry-Driven Runbook Author (Redwood)\\\" valid for 18 months.\"",
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 12,
+        "prompt_tokens": 6632,
+        "completion_tokens": 7071,
+        "total_tokens": 13703
+      },
+      "evaluation_latency_ms": 95638.5586000033,
+      "fingerprint": "8307c4655e4f6c5bae6f7a52560b6afd05a90409c23707e66fb0c83f12d0eecb"
+    }
+  ]
+}

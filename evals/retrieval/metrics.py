@@ -1,9 +1,12 @@
 
+import math
+from abc import abstractmethod
+
 from deepeval.metrics import BaseMetric
 from deepeval.test_case import LLMTestCase
 
 
-class RecallAtKMetric(BaseMetric):
+class RetrievalMetric(BaseMetric):
 
    def __init__(
       self,
@@ -18,6 +21,7 @@ class RecallAtKMetric(BaseMetric):
 
       self.k = k
       self.threshold = threshold
+
       self.async_mode = False
       self.strict_mode = False
       self.include_reason = True
@@ -25,8 +29,8 @@ class RecallAtKMetric(BaseMetric):
 
       self.score = None
       self.reason = None
-      self.success = False
       self.error = None
+      self.success = False
 
    def measure(
       self,
@@ -35,38 +39,39 @@ class RecallAtKMetric(BaseMetric):
       **kwargs,
    ) -> float:
 
-      self.error = None
       self.score = None
+      self.reason = None
+      self.error = None
       self.success = False
 
       try:
          metadata = test_case.additional_metadata or {}
 
-         relevant_ids = set(
+         relevant = set(
                metadata["relevant_document_ids"]
          )
 
-         retrieved_ids = metadata[
+         retrieved = metadata[
                "retrieved_document_ids"
-         ]
+         ][:self.k]
 
-         if not relevant_ids:
+         if not relevant:
                raise ValueError(
-                  "Recall requires at least one relevant document."
+                  "No ground-truth documents."
                )
 
-         top_k = retrieved_ids[:self.k]
+         self.score = self.calculate(
+               relevant,
+               retrieved,
+         )
 
-         matched_ids = set(top_k) & relevant_ids
-         missed_ids = relevant_ids - matched_ids
-
-         self.score = len(matched_ids) / len(relevant_ids)
+         matched = relevant.intersection(retrieved)
 
          self.reason = (
-               f"Retrieved {len(matched_ids)} out of "
-               f"{len(relevant_ids)} relevant documents "
-               f"within the top {self.k} results. "
-               f"Missed documents: {sorted(missed_ids)}"
+               f"{self.__name__} = {self.score:.4f}. "
+               f"Matched documents: {sorted(matched)}. "
+               f"Missed documents: "
+               f"{sorted(relevant - matched)}."
          )
 
          self.success = self.score >= self.threshold
@@ -84,7 +89,6 @@ class RecallAtKMetric(BaseMetric):
       *args,
       **kwargs,
    ) -> float:
-
       return self.measure(test_case, *args, **kwargs)
 
    def is_successful(self) -> bool:
@@ -94,6 +98,91 @@ class RecallAtKMetric(BaseMetric):
          and self.score >= self.threshold
       )
 
+   @abstractmethod
+   def calculate(
+      self,
+      relevant: set[str],
+      retrieved: list[str],
+   ) -> float:
+      raise NotImplementedError
+
+
+class RecallAtKMetric(RetrievalMetric):
+
+   def calculate(self, relevant, retrieved):
+      return len(relevant.intersection(retrieved)) / len(
+         relevant
+      )
+
    @property
    def __name__(self):
       return f"Recall@{self.k}"
+
+
+class PrecisionAtKMetric(RetrievalMetric):
+
+   def calculate(self, relevant, retrieved):
+      return len(relevant.intersection(retrieved)) / self.k
+
+   @property
+   def __name__(self):
+      return f"Precision@{self.k}"
+
+
+class HitAtKMetric(RetrievalMetric):
+
+   def calculate(self, relevant, retrieved):
+      return float(bool(relevant.intersection(retrieved)))
+
+   @property
+   def __name__(self):
+      return f"Hit@{self.k}"
+
+
+class MRRAtKMetric(RetrievalMetric):
+
+   def calculate(self, relevant, retrieved):
+
+      for rank, document_id in enumerate(
+         retrieved, start=1
+      ):
+         if document_id in relevant:
+               return 1.0 / rank
+
+      return 0.0
+
+   @property
+   def __name__(self):
+      return f"MRR@{self.k}"
+
+
+class NDCGAtKMetric(RetrievalMetric):
+
+   def calculate(self, relevant, retrieved):
+
+      dcg = 0.0
+      seen = set()
+
+      for rank, document_id in enumerate(
+         retrieved, start=1
+      ):
+         if (
+               document_id in relevant
+               and document_id not in seen
+         ):
+               dcg += 1.0 / math.log2(rank + 1)
+
+         seen.add(document_id)
+
+      ideal_count = min(len(relevant), self.k)
+
+      idcg = sum(
+         1.0 / math.log2(rank + 1)
+         for rank in range(1, ideal_count + 1)
+      )
+
+      return dcg / idcg if idcg else 0.0
+
+   @property
+   def __name__(self):
+      return f"nDCG@{self.k}"

@@ -32,14 +32,13 @@ dependencies = [
     "python-docx>=1.2.0",
     "qdrant-client>=1.20.1",
     "sentence-transformers>=6.3.0",
+    "torch>=2.14.1",
     "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
     "tiktoken>=0.14.0",
     "redis>=8.2.1",
     "python-multipart>=0.0.37",
-    "deepeval>=2.6.7",
     "langchain>=1.7.1",
-    "posthog>=3.23.0,<4.0.0",
     "portalocker[win32]>=4.4.2; sys_platform == 'win32'",
 ]
 
@@ -57,6 +56,16 @@ build-backend = "uv_build"
 
 [tool.uv]
 package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu130", marker = "sys_platform == 'win32' and platform_machine == 'AMD64'" },
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
