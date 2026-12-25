@@ -1,5 +1,0 @@
-data/cache/
-data/docs/
-results/*
-!results/baseline.json
-__pycache__/

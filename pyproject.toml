@@ -38,6 +38,9 @@ dependencies = [
     "redis>=8.2.1",
     "python-multipart>=0.0.37",
     "deepeval>=2.6.7",
+    "langchain>=1.7.1",
+    "posthog>=3.23.0,<4.0.0",
+    "portalocker[win32]>=4.4.2; sys_platform == 'win32'",
 ]
 
 [dependency-groups]

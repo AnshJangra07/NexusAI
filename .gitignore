@@ -42,3 +42,6 @@ Thumbs.db
 
 # document for evals
 evals/data/docs/
+
+.deepeval
+evals_backup_20261225_002202/
