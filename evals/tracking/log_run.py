@@ -207,8 +207,19 @@ def log_run(args):
 
    report_hash = file_hash(report_path)
 
+   if args.type == "evidence":
+      from evals.tracking.evidence import prepare_evidence
+      metrics, params, tags = prepare_evidence(report)
+      for artifact in args.artifact:
+         field = {"anchors.jsonl": "labels", "questions.jsonl": "dataset",
+                  "answer_constraints.json": "constraints"}.get(artifact.name)
+         if artifact.name.endswith("_results.jsonl"):
+            field = "results"
+         if field and file_hash(artifact) != report["sha256"][field]:
+            raise ValueError(f"Report hash mismatch for {artifact.name}")
+
    experiment_id = get_experiment(
-      args.type
+      "retrieval" if args.type == "evidence" else args.type
    )
 
    existing = find_existing_run(
@@ -246,6 +257,13 @@ def log_run(args):
 
          log_semantic(report)
 
+      elif args.type == "evidence":
+         mlflow.log_params(params)
+         if args.source_run_id:
+            tags["source_retrieval_run_id"] = args.source_run_id
+         mlflow.set_tags(tags)
+         log_numeric_metrics(metrics)
+
       mlflow.log_artifact(
          str(report_path),
          artifact_path="reports",
@@ -269,7 +287,7 @@ def main():
 
    parser.add_argument(
       "--type",
-      choices=["retrieval", "semantic"],
+      choices=["retrieval", "semantic", "evidence"],
       required=True,
    )
 
@@ -301,6 +319,7 @@ def main():
       default=[],
    )
 
+   parser.add_argument("--source-run-id", default=None)
    log_run(parser.parse_args())
 
 

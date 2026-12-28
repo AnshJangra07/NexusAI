@@ -1,0 +1,85 @@
+{
+  "qst_0381": [
+    "The answer must not attribute the event to the 2025-02-19 us-east-1 incident or a failover to us-west-2 (different date and regions).",
+    "The answer must not claim the streaming issue was an SSE stall/freeze mid-response fixed by upgrading to runtime 2.18.3; that is a different known issue than cross-region redirect reconnect.",
+    "The answer must not name ENG-2426 as the specific follow-up ticket for the streaming redirect reconnect fix; ENG-2426 is an action-item tracker, not the ticket called out for that fix.",
+    "The answer must not give 2026-02-28 as the target ship date for the streaming redirect reconnect fix; the game day follow-up ticket specifies 2026-02-07.",
+    "The answer must not cite SUP-25310 (support macro for transient 5xx) as the engineering follow-up ticket to fix streaming reconnect behavior.",
+    "The answer must not describe the resolution as a manual traffic shift/weight change procedure from the manual failover runbook; the question asks what caused automation oscillation and the specific follow-up ticket/date."
+  ],
+  "qst_0382": [
+    "The answer must not describe a streaming metering undercount bug (where only the last chunk or a missing final flush causes output_tokens to be too low); this incident was about overstatement in exports on 2026-02-12.",
+    "The answer must not attribute the issue to a streaming include_usage schema parsing failure that produced output_tokens=0 or required parsing multiple schemas; that is a different streaming-handler problem.",
+    "The answer must not claim the discrepancy was caused by UTC vs local-time day boundaries in daily CSV exports; the Feb 12, 2026 incident was a token overcounting bug, not timezone semantics.",
+    "The answer must not say billing exports were delayed due to Kafka consumer lag or a large schema change (prompt preview field) as in the 2026-03-05 SEV-2; Feb 12 was incorrect export counts with correct invoices.",
+    "The answer must not state invoices were incorrect or required regeneration/credits for this incident; invoices stayed correct because they used a separate validated counter."
+  ],
+  "qst_0384": [
+    "Do not recommend tuning kv.eviction.min_free_bytes_target as one of the first two compaction knobs; that is an eviction knob, not a compaction budget knob.",
+    "Do not claim the first knobs to tune are kv.compaction.trigger_fragmentation_ratio or kv.compaction.max_bytes_in_flight; the runbook prioritizes the per-step time and bytes budgets first for latency spikes.",
+    "Do not use the batching-tier kill switch (runtime.tiered_batching_defaults.kill_switch) or discuss batching tiers; the incident is about KV compaction/eviction in Runtime 1.22.",
+    "Do not state the emergency kill-switch is kv.compaction.enabled=false; the documented emergency kill-switch flag is kv.kill_switch, and it should be validated via the specified counters stopping.",
+    "Do not cite the engineering playbook metric names (e.g., kv_cache_compaction_runs_total) as the confirmation signals for the kill-switch; the release notes specify runtime_kv_compaction_steps_total and runtime_kv_evictions_total."
+  ],
+  "qst_0386": [
+    "The answer must not attribute the Feb 2026 us-west stuck-at-min issue to autoscaler cooldown/stabilization window changes or capacity thrashing; that was the 2026-01-09 incident.",
+    "The answer must not say scale-out failed due to a GPU cloud quota ceiling or provisioning quota errors; that was a 2025-03-03 incident in eu-west.",
+    "The answer must not discuss an API Gateway 5xx surge, warm pool prewarm regression, hedged retries, or runtime watchdog restarts; that was a separate 2026-03-10 us-east-1 incident.",
+    "The answer must not claim the underlying cause was a control plane config schema rollout leading to cache-key cardinality/OOM; that was the 2026-02-07 P0 control plane outage."
+  ],
+  "qst_0394": [
+    "The answer must not claim break-glass is allowed for Sev2 or Sev3 incidents; it is restricted to Sev0/Sev1.",
+    "The answer must not say deploy metadata reads or SLO link generation require privileged audit events by default; the privileged audit requirement is for tenant-scoped config diffs and privileged telemetry.",
+    "The answer must not state SIEM retention is 30 days or 180 days; those are deploy-metadata data retention figures, not incident-bot privileged access audit retention.",
+    "The answer must not claim audit events are retained only in SIEM (or only in an archive); they must be in SIEM (400 days) and an immutable archive (7 years).",
+    "The answer must not replace the required break-glass lifecycle events with unrelated Slack UX events (e.g., only logging a slack action invoke) or omit break-glass activate/deactivate entirely.",
+    "The answer must not say the bot's baseline telemetry scope is tenant-scoped; tenant-scoped telemetry is a break-glass-only scope."
+  ],
+  "qst_0397": [
+    "The answer must not use the July 2025 Private VPC incident triggers (upstream timeout rate > 0.8% or node connectivity check failures) or its us-east-1 -> us-west-2 region pair.",
+    "The answer must not describe April 2025 model fallback behavior (fallback to a smaller model) or its canary/quality-regression details, since the query is about region fallback in March 2025.",
+    "The answer must not cite the June 2025 Dedicated-to-Hosted fallback triggers (503 rate > 1% or unhealthy_nodes >= 2) or claim the fallback was from a Dedicated pool to a Hosted pool as the March 2025 event.",
+    "The answer must not include the retrospective guardrail 'maximum fallback percentage per route (default 10%)' as the trigger for enabling fallback in the March 2025 incident.",
+    "The answer must not rely on the PRD's error-contract details (e.g., HTTP 409 Conflict, specific residency error codes) because the query asks for the policy's definition of customer content, not the public error format.",
+    "The answer must not use the Q1 2025 fallback review summary as the source of thresholds, since it lists events but does not define the March 2025 trigger thresholds or exclusions."
+  ],
+  "qst_0400": [
+    "Do not include optional probe fields like raw_response_snippet, annotator_score, or kv_cache_hit as required fields.",
+    "Do not use the anchored shadow fleet per-request fields (e.g., request_id, origin_route, model_variant, tokens_in/tokens_out, scorer_metrics, exposure_tag) in place of the private shadow probe record fields.",
+    "Do not use the slice handoff/shadow fields (e.g., bundle_id, slice_id, token_count, perplexity_window, rsi, safety_flag) as the required fields for each private shadow probe telemetry record.",
+    "Do not list non-lifecycle telemetry such as backpressure decision events/metrics (e.g., eval.backpressure.* or telemetry/backpressure schema) as required run-lifecycle events.",
+    "Do not replace the required run-lifecycle events with artifact/index output requirements (e.g., index.json fields like started_at, completed_at, checksums, telemetry_digest)."
+  ],
+  "qst_0404": [
+    "The answer must not use a different cache-bypass header name (e.g., anything other than X-RW-Cache-Mode: bypass).",
+    "The answer must not claim the interactive-chat route's minimum KV-cache hit-rate is 30% or 0% (those appear for other routes in the routing matrix).",
+    "The answer must not claim the interactive-chat route's max sequence length for quant routing is 8192 or 1024 (those limits belong to other routes in the routing matrix).",
+    "The answer must not substitute general quantization rollback/eval thresholds (RSI, fidelity deltas, etc.) in place of the routing requirements requested."
+  ],
+  "qst_0405": [
+    "The answer must not claim the new downstream-consumer header was X-Redwood-Fallback (a variant-id hint) or any cost-estimate token header.",
+    "The answer must not claim the header name is X-Fallback-Reason or X-Model-Variant.",
+    "The answer must not describe the chaos-test-only example that sets X-Redwood-Fallback-Reason specifically to \"partial-response\" as if that were the rollout's billing/webhook transparency change.",
+    "The answer must not substitute a different required telemetry schema (e.g., only event_type/tokens_input/tokens_generated/latency_ms, or a broader optional envelope like token_counts, kv_cache_state, sequence_length, latency_metrics) in place of the PRD's required reconciliation fields."
+  ],
+  "qst_0406": [
+    "The answer must not attribute the Feb 25, 2026 missing spans to a third-party Datadog vendor-side ingestion delay, 503s, or rate limiting, or to mitigations like reducing trace sampling or enabling an S3 fallback sink.",
+    "The answer must not claim the issue was caused by trace sampling being near zero or being toggled off on a gateway service, nor that the fix was setting TRACE_SAMPLING to 100% or deploying a header/x-request-id re-injection proxy filter.",
+    "The answer must not describe a staging-only metrics/Mimir cardinality explosion (e.g., route_id raw path labels, max_series_per_user rejections) or mitigations involving rolling back otel-collector/router in staging.",
+    "The answer must not describe missing spans caused by ETL/aggregator problems such as consumer offset jumps, null customer_id grouping bugs, leader failover/partial commits, commit_marker races, or any backfill/replay plan."
+  ],
+  "qst_0408": [
+    "The answer must not say the wrongly retryable status code was 429, 5xx, 503, or 404; the incident was specifically about retrying 409 Conflict.",
+    "The answer must not claim the fix was only a Console/UI change; the postmortem specifies a server-side idempotency key requirement for rollback actions.",
+    "The answer must not state that Console emits audit events; the audit-log spec explicitly says Console must not emit audit events directly.",
+    "The answer must not state that the policy engine emits the canonical audit events; the spec requires the control plane service (dedicated-pool-rollouts-service) to emit them even for policy-engine-initiated actions.",
+    "The answer must not claim retries are de-duplicated using request_id alone; request_id is per attempt, while idempotency_key is for deduping retries and event_id is the audit pipeline's dedupe/primary key.",
+    "The answer must not reference the Private upgrades rollback loop workaround involving deleting the installer-rollback-lock ConfigMap; that is a different rollback loop scenario unrelated to the Feb 22, 2026 Console rollout incident."
+  ],
+  "qst_0421": [
+    "The answer must not claim the current default TTL is 180 seconds or 3 minutes.",
+    "The answer must not introduce any other TTL values (e.g., 60s, 90s, 300s) as the default.",
+    "If the answer mentions the token TTL in minutes, it must correctly map 120s to 2 minutes and 180s to 3 minutes.",
+    "The answer must not claim the token is long-lived or reusable; it should not contradict that the token is ephemeral/TTL-limited."
+  ]
+}
