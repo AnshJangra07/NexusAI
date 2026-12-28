@@ -40,6 +40,7 @@ dependencies = [
     "python-multipart>=0.0.37",
     "langchain>=1.7.1",
     "portalocker[win32]>=4.4.2; sys_platform == 'win32'",
+    "fastembed==0.10.0",
 ]
 
 [dependency-groups]

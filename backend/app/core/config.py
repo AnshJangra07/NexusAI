@@ -127,6 +127,11 @@ class Settings(BaseSettings):
     # Optional API key for a remote Qdrant server.
     qdrant_api_key: str | None = None
 
+    # legacy_dense: original index. hybrid_dense: dense on the new index.
+    # hybrid: native Qdrant dense + BM25 fusion on the new index.
+    qdrant_retrieval_mode: Literal["legacy_dense", "hybrid_dense", "hybrid"] = "legacy_dense"
+    qdrant_hybrid_prefetch_k: int = Field(default=50, ge=1, le=200)
+
     # ========================================================
     # MySQL connection configuration.
     database_url: SecretStr | None = None

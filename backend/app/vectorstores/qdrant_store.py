@@ -13,11 +13,22 @@ from backend.app.core.config import settings
 from backend.app.core.exceptions import VectorStoreError
 from backend.app.core.logging import get_logger
 from backend.app.embeddings.base import BaseEmbeddingProvider
+from backend.app.embeddings.sparse import get_sparse_embedding_provider
+from backend.app.vectorstores.hybrid_schema import (
+    DENSE_VECTOR,
+    SPARSE_VECTOR,
+    collection_dimension,
+    create_hybrid_collection,
+    hybrid_collection_name,
+    hybrid_data_name,
+    publish_hybrid_collection,
+)
 
 logger = get_logger(__name__)
 
 _shared_client: QdrantClient | None = None
 _shared_client_lock = Lock()
+_collection_init_lock = Lock()
 
 
 def get_shared_qdrant_client() -> QdrantClient:
@@ -120,7 +131,15 @@ class QdrantVectorStore:
 
         namespace = f"{self.organization_id}:{self.knowledge_base_id}:{model_name}"
 
-        self.collection_name = self._create_collection_name(namespace)
+        self.legacy_collection_name = self._create_collection_name(namespace)
+        self.hybrid_collection_name = hybrid_collection_name(self.legacy_collection_name)
+        self.retrieval_mode = settings.qdrant_retrieval_mode
+        self.uses_hybrid_collection = self.retrieval_mode != "legacy_dense"
+        self.collection_name = (
+            self.hybrid_collection_name
+            if self.uses_hybrid_collection
+            else self.legacy_collection_name
+        )
 
         self._client = get_shared_qdrant_client()
         self._remote = bool(settings.qdrant_url)
@@ -139,6 +158,7 @@ class QdrantVectorStore:
             embedding_provider=embedding_provider.provider_name,
             embedding_model=model_name,
             remote=self._remote,
+            retrieval_mode=self.retrieval_mode,
         )
 
     # ---------------------------------------------------------
@@ -215,6 +235,7 @@ class QdrantVectorStore:
             vector_ids.append(self._create_vector_id(str(chunk_id)))
 
         try:
+            self._check_active_index()
             # BaseEmbeddingProvider must implement the LangChain
             # embedding interface: embed_documents() and embed_query().
             embeddings = self.embedding_provider.embed_documents(texts)
@@ -235,12 +256,18 @@ class QdrantVectorStore:
 
             self._ensure_collection(dimension)
 
+            sparse_vectors = (
+                get_sparse_embedding_provider().embed_documents(texts)
+                if self.uses_hybrid_collection
+                else [None] * len(texts)
+            )
             points = []
 
-            for document, vector, vector_id in zip(
+            for document, vector, vector_id, sparse in zip(
                 prepared_documents,
                 embeddings,
                 vector_ids,
+                sparse_vectors,
                 strict=True,
             ):
                 payload = {
@@ -248,10 +275,17 @@ class QdrantVectorStore:
                     "metadata": document.metadata,
                 }
 
+                point_vector = vector
+                if self.uses_hybrid_collection:
+                    point_vector = {DENSE_VECTOR: vector}
+                    # Stopword-only chunks can have no lexical terms.
+                    if sparse is not None and sparse.indices:
+                        point_vector[SPARSE_VECTOR] = sparse
+
                 points.append(
                     models.PointStruct(
                         id=vector_id,
-                        vector=vector,
+                        vector=point_vector,
                         payload=payload,
                     )
                 )
@@ -317,6 +351,7 @@ class QdrantVectorStore:
             )
 
         try:
+            self._check_active_index()
             query_vector = self.embedding_provider.embed_query(cleaned_query)
 
             self._validate_vectors(
@@ -353,12 +388,11 @@ class QdrantVectorStore:
 
             search_filter = models.Filter(must=filter_conditions)
 
-            response = self._client.query_points(
-                collection_name=self.collection_name,
-                query=query_vector,
-                query_filter=search_filter,
-                limit=result_limit,
-                with_payload=True,
+            response = self._search(
+                query=cleaned_query,
+                query_vector=query_vector,
+                search_filter=search_filter,
+                result_limit=result_limit,
             )
 
             results: list[Document] = []
@@ -403,9 +437,63 @@ class QdrantVectorStore:
             knowledge_base_id=self.knowledge_base_id,
             result_count=len(results),
             requested_results=result_limit,
+            retrieval_mode=self.retrieval_mode,
         )
 
         return results
+
+    def _search(
+        self,
+        *,
+        query: str,
+        query_vector: list[float],
+        search_filter: models.Filter,
+        result_limit: int,
+    ):
+        common = {
+            "collection_name": self.collection_name,
+            "query_filter": search_filter,
+            "limit": result_limit,
+            "with_payload": True,
+        }
+
+        if self.retrieval_mode == "hybrid":
+            sparse = get_sparse_embedding_provider().embed_query(query)
+            if sparse.indices:
+                depth = max(result_limit, settings.qdrant_hybrid_prefetch_k)
+                return self._client.query_points(
+                    **common,
+                    prefetch=[
+                        models.Prefetch(
+                            query=query_vector,
+                            using=DENSE_VECTOR,
+                            filter=search_filter,
+                            limit=depth,
+                        ),
+                        models.Prefetch(
+                            query=sparse,
+                            using=SPARSE_VECTOR,
+                            filter=search_filter,
+                            limit=depth,
+                        ),
+                    ],
+                    query=models.FusionQuery(fusion=models.Fusion.RRF),
+                )
+
+        # Also handles queries containing no BM25 lexical terms.
+        if self.uses_hybrid_collection:
+            return self._client.query_points(**common, query=query_vector, using=DENSE_VECTOR)
+        return self._client.query_points(**common, query=query_vector)
+
+    def _check_active_index(self) -> None:
+        # Once migrated, never inadvertently serve or mutate the stale legacy snapshot.
+        if (
+            not self.uses_hybrid_collection
+            and self._client.collection_exists(self.hybrid_collection_name)
+        ):
+            raise VectorStoreError(
+                message="This knowledge base has migrated. Select hybrid or hybrid_dense mode."
+            )
 
     def delete_chunks(
         self,
@@ -430,6 +518,11 @@ class QdrantVectorStore:
         vector_ids = [self._create_vector_id(chunk_id) for chunk_id in cleaned_ids]
 
         try:
+            self._check_active_index()
+            if self.uses_hybrid_collection and not self._client.collection_exists(
+                self.collection_name
+            ):
+                raise VectorStoreError(message="Hybrid collection is not ready.")
             self._client.delete(
                 collection_name=self.collection_name,
                 points_selector=models.PointIdsList(points=vector_ids),
@@ -437,6 +530,8 @@ class QdrantVectorStore:
             )
 
         except Exception as exc:
+            if isinstance(exc, VectorStoreError):
+                raise
             raise VectorStoreError(
                 message="Chunks could not be deleted from Qdrant.",
                 details={
@@ -466,40 +561,51 @@ class QdrantVectorStore:
         if dimension < 1:
             raise VectorStoreError(message="Embedding dimension must be positive.")
 
+        self._check_active_index()
         if self._collection_ready:
             if dimension != self._dimension:
                 raise VectorStoreError(message="Embedding dimension does not match the collection.")
             return
 
         try:
-            if not self._client.collection_exists(self.collection_name):
-                self._client.create_collection(
-                    collection_name=self.collection_name,
-                    vectors_config=models.VectorParams(
-                        size=dimension,
-                        distance=models.Distance.COSINE,
-                    ),
+            # Protect initial collection creation inside this process.
+            with _collection_init_lock:
+                if not self._client.collection_exists(self.collection_name):
+                    if self.uses_hybrid_collection:
+                        # Existing data must be explicitly migrated; never silently start empty.
+                        data_name = hybrid_data_name(self.legacy_collection_name)
+                        if (
+                            self._client.collection_exists(self.legacy_collection_name)
+                            or self._client.collection_exists(data_name)
+                        ):
+                            raise VectorStoreError(
+                                message="Hybrid index is not published. Complete offline migration."
+                            )
+                        create_hybrid_collection(self._client, data_name, dimension)
+                        publish_hybrid_collection(self._client, self.legacy_collection_name)
+                    else:
+                        self._client.create_collection(
+                            collection_name=self.collection_name,
+                            vectors_config=models.VectorParams(
+                                size=dimension,
+                                distance=models.Distance.COSINE,
+                            ),
+                        )
+
+                existing_dimension = collection_dimension(
+                    self._client, self.collection_name, hybrid=self.uses_hybrid_collection
                 )
-
-            else:
-                collection = self._client.get_collection(self.collection_name)
-
-                existing_dimension = collection.config.params.vectors.size
-
                 if existing_dimension != dimension:
                     raise VectorStoreError(
-                        message=(
-                            "The existing Qdrant collection has a different embedding dimension."
-                        ),
+                        message="Qdrant collection has a different embedding dimension.",
                         details={
                             "collection_dimension": existing_dimension,
                             "requested_dimension": dimension,
                             "collection_name": self.collection_name,
                         },
                     )
-
-            self._dimension = dimension
-            self._collection_ready = True
+                self._dimension = dimension
+                self._collection_ready = True
 
         except Exception as exc:
             if isinstance(exc, VectorStoreError):

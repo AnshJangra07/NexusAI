@@ -12,44 +12,44 @@
     "judge_code_hash": "b09b3bd4c2c430c328a90a2f79606181b0759ca143377733fe9e802ac4a037ec",
     "evaluator_code_hash": "b14ba33e9c78131d4daa60459a56d1e6c953a7f202d6ca8d6a290eddbcf6717c"
   },
-  "questions": 10,
-  "expected_evaluations": 30,
+  "questions": 64,
+  "expected_evaluations": 192,
   "summary": {
     "contextual_precision": {
-      "mean_score": 0.5333333333333333,
-      "completed": 10,
+      "mean_score": 0.5588235294117647,
+      "completed": 17,
       "failed": 0,
-      "pending": 0,
-      "pass_rate": 0.4
+      "pending": 47,
+      "pass_rate": 0.4117647058823529
     },
     "contextual_recall": {
-      "mean_score": 0.6,
-      "completed": 10,
+      "mean_score": 0.65625,
+      "completed": 16,
       "failed": 0,
-      "pending": 0,
-      "pass_rate": 0.6
+      "pending": 48,
+      "pass_rate": 0.625
     },
     "contextual_relevancy": {
-      "mean_score": 0.2384561674282659,
-      "completed": 10,
+      "mean_score": 0.3037577517196653,
+      "completed": 16,
       "failed": 0,
-      "pending": 0,
-      "pass_rate": 0.0
+      "pending": 48,
+      "pass_rate": 0.125
     }
   },
   "current_run_usage": {
-    "requests": 0,
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
-    "reasoning_tokens": 0,
-    "total_tokens": 0
+    "requests": 49,
+    "prompt_tokens": 46244,
+    "completion_tokens": 15710,
+    "reasoning_tokens": 5347,
+    "total_tokens": 61954
   },
   "latest_record_usage": {
-    "requests": 72,
-    "prompt_tokens": 88381,
-    "completion_tokens": 28019,
-    "reasoning_tokens": 10210,
-    "total_tokens": 116400
+    "requests": 127,
+    "prompt_tokens": 143678,
+    "completion_tokens": 47742,
+    "reasoning_tokens": 17331,
+    "total_tokens": 191420
   },
   "results": [
     {
@@ -740,6 +740,443 @@
         "total_tokens": 7478
       },
       "evaluation_latency_ms": 49785.72710000299,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0102",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:32:48.602145+00:00",
+      "status": "completed",
+      "score": 0.5833333333333333,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2141,
+        "completion_tokens": 406,
+        "reasoning_tokens": 195,
+        "total_tokens": 2547
+      },
+      "evaluation_latency_ms": 938.8153000036255,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0102",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:32:49.543044+00:00",
+      "status": "completed",
+      "score": 0.5,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2053,
+        "completion_tokens": 469,
+        "reasoning_tokens": 386,
+        "total_tokens": 2522
+      },
+      "evaluation_latency_ms": 10094.743100002233,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0102",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:32:59.665730+00:00",
+      "status": "completed",
+      "score": 0.3448275862068966,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 5,
+        "prompt_tokens": 4859,
+        "completion_tokens": 3138,
+        "reasoning_tokens": 1193,
+        "total_tokens": 7997
+      },
+      "evaluation_latency_ms": 50514.0173999971,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0104",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:34:22.552717+00:00",
+      "status": "completed",
+      "score": 0.3333333333333333,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2292,
+        "completion_tokens": 202,
+        "reasoning_tokens": 42,
+        "total_tokens": 2494
+      },
+      "evaluation_latency_ms": 642.6635000025271,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0104",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:34:23.226214+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2195,
+        "completion_tokens": 281,
+        "reasoning_tokens": 215,
+        "total_tokens": 2476
+      },
+      "evaluation_latency_ms": 10004.054500001075,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0104",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:34:33.259928+00:00",
+      "status": "completed",
+      "score": 0.1111111111111111,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 5,
+        "prompt_tokens": 5009,
+        "completion_tokens": 2110,
+        "reasoning_tokens": 416,
+        "total_tokens": 7119
+      },
+      "evaluation_latency_ms": 50300.95850000362,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0110",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:35:23.598780+00:00",
+      "status": "completed",
+      "score": 0.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 1791,
+        "completion_tokens": 454,
+        "reasoning_tokens": 192,
+        "total_tokens": 2245
+      },
+      "evaluation_latency_ms": 10071.11939999595,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0110",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:35:33.700505+00:00",
+      "status": "completed",
+      "score": 0.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 1703,
+        "completion_tokens": 254,
+        "reasoning_tokens": 187,
+        "total_tokens": 1957
+      },
+      "evaluation_latency_ms": 9796.003400006157,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0110",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:35:43.527226+00:00",
+      "status": "completed",
+      "score": 0.125,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 5,
+        "prompt_tokens": 4530,
+        "completion_tokens": 2512,
+        "reasoning_tokens": 659,
+        "total_tokens": 7042
+      },
+      "evaluation_latency_ms": 50227.9103999972,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0117",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:36:33.785814+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2103,
+        "completion_tokens": 445,
+        "reasoning_tokens": 194,
+        "total_tokens": 2548
+      },
+      "evaluation_latency_ms": 9780.214200000046,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0117",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:36:43.703245+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2009,
+        "completion_tokens": 255,
+        "reasoning_tokens": 164,
+        "total_tokens": 2264
+      },
+      "evaluation_latency_ms": 9760.53160000447,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0117",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:36:53.507332+00:00",
+      "status": "completed",
+      "score": 0.16129032258064516,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 5,
+        "prompt_tokens": 4771,
+        "completion_tokens": 2849,
+        "reasoning_tokens": 753,
+        "total_tokens": 7620
+      },
+      "evaluation_latency_ms": 50160.14350000478,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0118",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:37:43.694968+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2267,
+        "completion_tokens": 319,
+        "reasoning_tokens": 69,
+        "total_tokens": 2586
+      },
+      "evaluation_latency_ms": 9865.02869999822,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0118",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:37:53.567118+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 2176,
+        "completion_tokens": 594,
+        "reasoning_tokens": 415,
+        "total_tokens": 2770
+      },
+      "evaluation_latency_ms": 10437.984600001073,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0118",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T20:38:04.075458+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 9,
+        "prompt_tokens": 4804,
+        "completion_tokens": 2238,
+        "reasoning_tokens": 652,
+        "total_tokens": 7042
+      },
+      "evaluation_latency_ms": 3505776.916899995,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T21:36:29.859649+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 2,
+        "prompt_tokens": 1888,
+        "completion_tokens": 413,
+        "reasoning_tokens": 198,
+        "total_tokens": 2301
+      },
+      "evaluation_latency_ms": 874264.344700001,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "metric": "contextual_recall",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T21:51:04.137051+00:00",
+      "status": "completed",
+      "score": 1.0,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 2,
+        "prompt_tokens": 1806,
+        "completion_tokens": 238,
+        "reasoning_tokens": 151,
+        "total_tokens": 2044
+      },
+      "evaluation_latency_ms": 873707.6001000023,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "metric": "contextual_relevancy",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T22:05:37.846521+00:00",
+      "status": "completed",
+      "score": 0.7333333333333333,
+      "reason": null,
+      "threshold": 0.7,
+      "success": true,
+      "error": null,
+      "usage": {
+        "requests": 10,
+        "prompt_tokens": 4601,
+        "completion_tokens": 2075,
+        "reasoning_tokens": 829,
+        "total_tokens": 6676
+      },
+      "evaluation_latency_ms": 4370846.6257000035,
+      "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
+    },
+    {
+      "question_id": "qst_0142",
+      "question_type": "basic",
+      "metric": "contextual_precision",
+      "top_k": 5,
+      "judge_model": "Groq/openai/gpt-oss-120b",
+      "timestamp": "2026-12-25T23:18:28.702386+00:00",
+      "status": "completed",
+      "score": 0.25,
+      "reason": null,
+      "threshold": 0.7,
+      "success": false,
+      "error": null,
+      "usage": {
+        "requests": 2,
+        "prompt_tokens": 2299,
+        "completion_tokens": 471,
+        "reasoning_tokens": 211,
+        "total_tokens": 2770
+      },
+      "evaluation_latency_ms": 874015.0667000052,
       "fingerprint": "fd6fc0d594bcd2aedf5e209a662674bb7aec5aa3c2ad053456f69d457ffec67d"
     }
   ]

@@ -3,6 +3,10 @@ import atexit
 from backend.app.core.config import settings
 from backend.app.embeddings.factory import get_embedding_provider
 from backend.app.retrieval.factory import get_retrieval_service
+from backend.app.vectorstores.hybrid_schema import (
+   collection_dimension,
+   hybrid_collection_name,
+)
 from backend.app.vectorstores.qdrant_store import (
    QdrantVectorStore,
    close_shared_qdrant_client,
@@ -45,29 +49,37 @@ def build_read_only_retrieval_service():
    )
    atexit.register(close_shared_qdrant_client)
 
-   # Verify the exaact collection before any retrieval
-   if store.collection_name != EXPECTED_COLLECTION:
+   # Verify the selected production index before any retrieval.
+   expected_collection = (
+      hybrid_collection_name(EXPECTED_COLLECTION)
+      if store.uses_hybrid_collection
+      else EXPECTED_COLLECTION
+   )
+   if store.collection_name != expected_collection:
       raise RuntimeError(
          "Collection name mismatch. Evaluation stopped"
       )
 
    client = store._client
 
-   if not client.collection_exists(EXPECTED_COLLECTION):
+   if not client.collection_exists(expected_collection):
       raise RuntimeError(
          "Expected Qdrant collection does not exist."
          "Evaluation stopeed to prevent collection creation"
       )
 
-   collection_info = client.get_collection(EXPECTED_COLLECTION)
-
    point_count = client.count(
-      collection_name=EXPECTED_COLLECTION,
+      collection_name=expected_collection,
       exact = True
    ).count
 
+   if point_count != EXPECTED_POINT_COUNT:
+      raise RuntimeError(
+         f"Expected {EXPECTED_POINT_COUNT} points; found {point_count}."
+      )
+
    points, _ = client.scroll(
-      collection_name=EXPECTED_COLLECTION,
+      collection_name=expected_collection,
       limit=1,
       with_payload=True,
       with_vectors=False
@@ -91,20 +103,18 @@ def build_read_only_retrieval_service():
          )
 
    # Prevent collection creation during retrieval.
-   vector_config = collection_info.config.params.vectors
-
-   if not hasattr(vector_config, "size") or vector_config.size is None:
-      raise RuntimeError(
-         "Unexpected Qdrant vector configuration."
-      )
-
-   store._dimension = vector_config.size
+   store._dimension = collection_dimension(
+      client,
+      expected_collection,
+      hybrid=store.uses_hybrid_collection,
+   )
    store._collection_ready = True
 
    retrieval_service = get_retrieval_service(vector_store=store)
 
    print("Qdrant evaluation connection verified.")
    print(f"Collection: {store.collection_name}")
+   print(f"Retrieval mode: {store.retrieval_mode}")
    print(f"Existing points: {point_count}")
    print(f"Embedding model: {embedding_provider.model_name}")
    print(f"Vector dimension: {store._dimension}")

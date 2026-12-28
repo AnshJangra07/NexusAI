@@ -1,5 +1,6 @@
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from statistics import mean, median
@@ -14,6 +15,9 @@ from evals.retrieval.metrics import (
    MRRAtKMetric,
    NDCGAtKMetric,
 )
+
+
+from evals.thresholds import METRIC_CONTRACT, POLICY_PATH, load_policy
 
 
 REPORTS_DIR = (
@@ -79,35 +83,46 @@ def build_test_cases(rows):
    return test_cases
 
 
-def get_metrics():
+def get_metrics(policy_path: Path = POLICY_PATH):
+
+   thresholds = load_policy(policy_path)["diagnostic"]
 
    return [
-      RecallAtKMetric(k=5, threshold=0.7),
-      RecallAtKMetric(k=10, threshold=0.8),
-
-      PrecisionAtKMetric(k=5, threshold=0.0),
-      PrecisionAtKMetric(k=10, threshold=0.0),
-
-      HitAtKMetric(k=5, threshold=1.0),
-      HitAtKMetric(k=10, threshold=1.0),
-
-      MRRAtKMetric(k=10, threshold=0.5),
-      NDCGAtKMetric(k=10, threshold=0.7),
+      RecallAtKMetric(k=5, threshold=thresholds["Recall@5"]),
+      RecallAtKMetric(k=10, threshold=thresholds["Recall@10"]),
+      PrecisionAtKMetric(k=5, threshold=thresholds["Precision@5"]),
+      PrecisionAtKMetric(k=10, threshold=thresholds["Precision@10"]),
+      HitAtKMetric(k=5, threshold=thresholds["Hit@5"]),
+      HitAtKMetric(k=10, threshold=thresholds["Hit@10"]),
+      MRRAtKMetric(k=10, threshold=thresholds["MRR@10"]),
+      NDCGAtKMetric(k=10, threshold=thresholds["nDCG@10"]),
    ]
 
 
-def run_evaluation(input_path: Path, output_path: Path):
+def run_evaluation(input_path: Path, output_path: Path, policy_path: Path = POLICY_PATH):
 
+   input_hash = hashlib.sha256(input_path.read_bytes()).hexdigest()
    rows = load_results(input_path)
    test_cases = build_test_cases(rows)
-   metrics = get_metrics()
+   metrics = get_metrics(policy_path)
 
    print(f"Evaluating {len(test_cases)} questions.")
+   print("DeepEval case thresholds are diagnostic; use evals.regression for dataset gates.")
 
    results = evaluate(
       test_cases=test_cases,
       metrics=metrics,
    )
+
+   if input_hash != hashlib.sha256(input_path.read_bytes()).hexdigest():
+      raise RuntimeError("Retrieval results changed during evaluation.")
+
+   # DeepEval returns the test case input alongside metrics. Prevent positional
+   # misattribution if test results are returned in a different order.
+   for row, result in zip(rows, results.test_results, strict=True):
+      reported_input = getattr(result, "input", None)
+      if reported_input is not None and reported_input != row["question"]:
+         raise RuntimeError("DeepEval test result order does not match the input questions.")
 
    summary = {}
 
@@ -138,6 +153,9 @@ def run_evaluation(input_path: Path, output_path: Path):
 
    report = {
       "dataset": "EnterpriseRAG-Bench Confluence subset",
+      "metric_contract": METRIC_CONTRACT,
+      "input_sha256": input_hash,
+      "diagnostic_policy_sha256": hashlib.sha256(policy_path.read_bytes()).hexdigest(),
       "questions_evaluated": len(test_cases),
       "metrics": summary,
       "latency_ms": {
@@ -214,9 +232,10 @@ def main():
       default=REPORTS_DIR / "retrieval_metrics.json",
    )
 
+   parser.add_argument("--policy", type=Path, default=POLICY_PATH)
    args = parser.parse_args()
 
-   run_evaluation(args.input, args.output)
+   run_evaluation(args.input, args.output, args.policy)
 
 
 if __name__ == "__main__":

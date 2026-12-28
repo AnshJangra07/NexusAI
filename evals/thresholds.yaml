@@ -1,0 +1,40 @@
+version: 1
+
+# These thresholds explain individual DeepEval failures. They are not CI gates.
+# Precision is monitor-only: 0.0 is intentionally non-blocking.
+diagnostic:
+  "Recall@5": 0.70
+  "Recall@10": 0.80
+  "Precision@5": 0.0
+  "Precision@10": 0.0
+  "Hit@5": 1.0
+  "Hit@10": 1.0
+  "MRR@10": 0.50
+  "nDCG@10": 0.70
+
+# Minimum aggregate quality on the current answerable benchmark.
+minimum:
+  "Recall@5": 0.85
+  "Recall@10": 0.92
+  "Hit@5": 0.92
+  "Hit@10": 0.95
+  "MRR@10": 0.82
+  "nDCG@10": 0.82
+
+# Aspirational, reported separately and never causes a CI failure.
+target:
+  "Recall@5": 0.90
+  "Recall@10": 0.95
+  "Hit@5": 0.95
+  "Hit@10": 0.98
+  "MRR@10": 0.90
+  "nDCG@10": 0.90
+
+regression:
+  # Absolute score drop, not relative percentage. All eight metrics are checked.
+  max_absolute_metric_drop: 0.01
+
+latency:
+  # Measured nearest-rank p95 including cold-start retrieval, in milliseconds.
+  p95_max_ms: 3000
+  enforce: false

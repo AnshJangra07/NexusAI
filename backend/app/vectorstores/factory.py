@@ -25,6 +25,9 @@ def get_vector_store(
     provider_name = settings.vector_store_provider.strip().lower()
 
     if provider_name == "chroma":
+        if settings.qdrant_retrieval_mode != "legacy_dense":
+            raise VectorStoreError(message="Hybrid retrieval requires Qdrant.")
+
         from backend.app.vectorstores.chroma_store import (
             ChromaVectorStore,
         )

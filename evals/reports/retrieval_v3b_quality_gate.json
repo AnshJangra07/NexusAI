@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": [
+    {
+      "type": "minimum",
+      "metric": "Recall@5",
+      "actual": 0.8643229166666667,
+      "threshold": 0.85,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "Recall@10",
+      "actual": 0.9294270833333333,
+      "threshold": 0.92,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "Hit@5",
+      "actual": 0.9375,
+      "threshold": 0.92,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "Hit@10",
+      "actual": 0.96875,
+      "threshold": 0.95,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "MRR@10",
+      "actual": 0.8368675595238095,
+      "threshold": 0.82,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "nDCG@10",
+      "actual": 0.8344390748066357,
+      "threshold": 0.82,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "target",
+      "metric": "Recall@5",
+      "actual": 0.8643229166666667,
+      "threshold": 0.9,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "Recall@10",
+      "actual": 0.9294270833333333,
+      "threshold": 0.95,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "Hit@5",
+      "actual": 0.9375,
+      "threshold": 0.95,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "Hit@10",
+      "actual": 0.96875,
+      "threshold": 0.98,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "MRR@10",
+      "actual": 0.8368675595238095,
+      "threshold": 0.9,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "nDCG@10",
+      "actual": 0.8344390748066357,
+      "threshold": 0.9,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "regression",
+      "metric": "Recall@5",
+      "actual": 0.8643229166666667,
+      "baseline": 0.8643229166666667,
+      "delta": 0.0,
+      "threshold": 0.8543229166666667,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "Recall@10",
+      "actual": 0.9294270833333333,
+      "baseline": 0.9294270833333333,
+      "delta": 0.0,
+      "threshold": 0.9194270833333333,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "Precision@5",
+      "actual": 0.290625,
+      "baseline": 0.290625,
+      "delta": 0.0,
+      "threshold": 0.280625,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "Precision@10",
+      "actual": 0.16875,
+      "baseline": 0.16875,
+      "delta": 0.0,
+      "threshold": 0.15875,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "Hit@5",
+      "actual": 0.9375,
+      "baseline": 0.9375,
+      "delta": 0.0,
+      "threshold": 0.9275,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "Hit@10",
+      "actual": 0.96875,
+      "baseline": 0.96875,
+      "delta": 0.0,
+      "threshold": 0.95875,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "MRR@10",
+      "actual": 0.8368675595238095,
+      "baseline": 0.8368675595238095,
+      "delta": 0.0,
+      "threshold": 0.8268675595238095,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "regression",
+      "metric": "nDCG@10",
+      "actual": 0.8344390748066357,
+      "baseline": 0.8344390748066357,
+      "delta": 0.0,
+      "threshold": 0.8244390748066357,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "latency",
+      "metric": "p95_ms",
+      "actual": 7825.919000002614,
+      "threshold": 3000,
+      "passed": false,
+      "blocking": false
+    }
+  ],
+  "questions_evaluated": 64,
+  "dataset_fingerprint": "ed4eb2af4b64db44b8087fdf42fbf550ec071c0a1984c2f6c8061f042931913a",
+  "metric_contract": "document-id-retrieval-v1",
+  "report_sha256": "05b3b85d3b0e70d079372a6759853a21835292388e06d8ecb4d13c8d3be118e3",
+  "results_sha256": "8741f44558c87eb95de852bb4a82561ba9ad34287f682b9c355abf0bafdfc3c0",
+  "legacy_report_without_input_hash": true,
+  "baseline_report_sha256": "05b3b85d3b0e70d079372a6759853a21835292388e06d8ecb4d13c8d3be118e3",
+  "metrics": {
+    "Recall@5": 0.8643229166666667,
+    "Recall@10": 0.9294270833333333,
+    "Precision@5": 0.290625,
+    "Precision@10": 0.16875,
+    "Hit@5": 0.9375,
+    "Hit@10": 0.96875,
+    "MRR@10": 0.8368675595238095,
+    "nDCG@10": 0.8344390748066357
+  },
+  "latency_ms": {
+    "mean": 6598.117518749632,
+    "p95": 7825.919000002614
+  },
+  "paired_question_changes": {
+    "Recall@5": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "Recall@10": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "Precision@5": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "Precision@10": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "Hit@5": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "Hit@10": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "MRR@10": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    },
+    "nDCG@10": {
+      "improved": [],
+      "regressed": [],
+      "unchanged": 64
+    }
+  },
+  "policy_sha256": "995f9e6369e80472421f3ace6d0ccaaff43a8507deaa9ae4690e3a077f586e1a"
+}
