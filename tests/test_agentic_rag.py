@@ -4,7 +4,12 @@ import pytest
 from langchain_core.documents import Document
 
 from backend.app.agents import AgenticRAGService
-from backend.app.core.exceptions import InvalidQueryError
+from backend.app.agents.query_analyzer import QueryAnalyzer
+from backend.app.agents.query_decomposer import QueryDecomposer
+from backend.app.core.exceptions import (
+    InvalidQueryError,
+    LLMProviderError,
+)
 from backend.app.generation import GroundedAnswerService
 from backend.app.retrieval import RetrievalService
 from backend.app.services.rag_query import RAGQueryService
@@ -122,6 +127,188 @@ async def test_agentic_rejects_invalid_query():
     with pytest.raises(InvalidQueryError):
         await agentic.answer(query="   ")
 
+    store.similarity_search.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response, expected_route, expected_source",
+    [
+        ('{"route": "direct"}', "direct", "llm"),
+        ('{"route": "complex"}', "complex", "llm"),
+        ('{"route": "unknown"}', "direct", "fallback"),
+        ("Invalid JSON", "direct", "fallback"),
+        (LLMProviderError(), "direct", "fallback"),
+    ],
+)
+async def test_query_routing(
+    response,
+    expected_route,
+    expected_source,
+):
+    retrieval, generation, _, _ = build_services([])
+    classifier = Mock()
+    if isinstance(response, Exception):
+        classifier.generate.side_effect = response
+    else:
+        classifier.generate.return_value = response
+    agent = AgenticRAGService(
+        retrieval_service=retrieval,
+        generation_service=generation,
+        query_analyzer=QueryAnalyzer(
+            llm_provider=classifier,
+        ),
+    )
+
+    result = await agent.graph.ainvoke(
+        {
+            "query": "A valid question",
+            "k": 5,
+            "document_id": None,
+        }
+    )
+
+    assert result["query_analysis"].route == expected_route
+    assert result["query_analysis"].source == expected_source
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response, expected_queries, expected_source",
+    [
+        (
+            '{"subqueries": ["Hosted security", "Private security"]}',
+            (
+                "Compare deployments",
+                "Hosted security",
+                "Private security",
+            ),
+            "llm",
+        ),
+        (
+            '{"subqueries": []}',
+            ("Compare deployments",),
+            "fallback",
+        ),
+        (
+            '{"unexpected": []}',
+            ("Compare deployments",),
+            "fallback",
+        ),
+        (
+            '{"subqueries": ["Compare deployments"]}',
+            ("Compare deployments",),
+            "fallback",
+        ),
+        (
+            '{"subqueries": ["A", "B", "C"]}',
+            ("Compare deployments",),
+            "fallback",
+        ),
+        (
+            "Invalid JSON",
+            ("Compare deployments",),
+            "fallback",
+        ),
+        (
+            LLMProviderError(),
+            ("Compare deployments",),
+            "fallback",
+        ),
+    ],
+)
+async def test_query_decomposition(
+    response,
+    expected_queries,
+    expected_source,
+):
+    provider = Mock()
+    if isinstance(response, Exception):
+        provider.generate.side_effect = response
+    else:
+        provider.generate.return_value = response
+    decomposer = QueryDecomposer(
+        llm_provider=provider,
+    )
+
+    plan = await decomposer.decompose(
+        "Compare deployments"
+    )
+
+    assert plan.queries == expected_queries
+    assert plan.source == expected_source
+    provider.generate.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "route",
+    ["direct", "complex"],
+)
+async def test_conditional_decomposition(route):
+    retrieval, generation, _, _ = build_services([])
+    classifier = Mock()
+    classifier.generate.return_value = (
+        f'{{"route": "{route}"}}'
+    )
+    planner = Mock()
+    planner.generate.return_value = (
+        '{"subqueries": ["Hosted security", "Private security"]}'
+    )
+    agent = AgenticRAGService(
+        retrieval_service=retrieval,
+        generation_service=generation,
+        query_analyzer=QueryAnalyzer(
+            llm_provider=classifier,
+        ),
+        query_decomposer=QueryDecomposer(
+            llm_provider=planner,
+        ),
+    )
+
+    state = await agent.graph.ainvoke(
+        {
+            "query": "Compare deployments",
+            "k": 5,
+            "document_id": "doc-1",
+        }
+    )
+
+    if route == "complex":
+        planner.generate.assert_called_once()
+        assert state["retrieval_queries"] == (
+            "Compare deployments",
+            "Hosted security",
+            "Private security",
+        )
+    else:
+        planner.generate.assert_not_called()
+        assert "retrieval_queries" not in state
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "query, k",
+    [
+        ("   ", 5),
+        ("Valid question", 0),
+    ],
+)
+async def test_validation_before_query_analysis(query, k):
+    retrieval, generation, store, _ = build_services([])
+    classifier = Mock()
+    agent = AgenticRAGService(
+        retrieval_service=retrieval,
+        generation_service=generation,
+        query_analyzer=QueryAnalyzer(
+            llm_provider=classifier,
+        ),
+    )
+
+    with pytest.raises(InvalidQueryError):
+        await agent.answer(query=query, k=k)
+
+    classifier.generate.assert_not_called()
     store.similarity_search.assert_not_called()
 
 

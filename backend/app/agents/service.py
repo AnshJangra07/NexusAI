@@ -3,6 +3,8 @@ from backend.app.agents.state import RAGInput
 from backend.app.generation import GroundedAnswerService
 from backend.app.retrieval import RetrievalService
 from backend.app.services.rag_query import RAGQueryResult
+from backend.app.agents.query_analyzer import QueryAnalyzer
+from backend.app.agents.query_decomposer import QueryDecomposer
 
 
 class AgenticRAGService:
@@ -13,11 +15,15 @@ class AgenticRAGService:
       *,
       retrieval_service: RetrievalService,
       generation_service: GroundedAnswerService,
+      query_analyzer: QueryAnalyzer | None = None,
+      query_decomposer: QueryDecomposer | None = None,
    ) -> None:
 
       self.graph = build_rag_graph(
          retrieval_service=retrieval_service,
          generation_service=generation_service,
+         query_analyzer=query_analyzer,
+         query_decomposer=query_decomposer,
       )
 
    async def answer(

@@ -45,7 +45,6 @@ class RerankerProtocol(Protocol):
     def rerank(self, query: str, documents: list[Document]) -> list[Document]:
         """Return the supplied documents ordered by descending relevance."""
 
-
 @dataclass(frozen=True, slots=True)
 class RetrievedChunk:
     """One normalized chunk returned by semantic retrieval."""
@@ -112,6 +111,17 @@ class RetrievalService:
         self.max_k = max_k
         self.max_query_characters = max_query_characters
 
+    def validate_request(
+        self,
+        *,
+        query: str,
+        k: int | None = None,
+    ) -> tuple[str, int]:
+        normalized_query = self._normalize_query(query)
+        effective_k = self._validate_k(k)
+
+        return normalized_query, effective_k
+
     async def retrieve(
         self,
         *,
@@ -121,8 +131,10 @@ class RetrievalService:
     ) -> RetrievalResult:
         """Retrieve relevant chunks and build citation-ready context."""
 
-        normalized_query = self._normalize_query(query)
-        effective_k = self._validate_k(k)
+        normalized_query, effective_k = self.validate_request(
+            query=query,
+            k=k,
+        )
 
         candidate_k = (
             max(effective_k, self.reranker_candidate_k)
