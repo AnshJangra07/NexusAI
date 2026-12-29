@@ -8,14 +8,16 @@ from backend.app.agents.state import AgentState, RAGInput
 from backend.app.generation import GroundedAnswerService
 from backend.app.retrieval import RetrievalService
 from backend.app.agents.query_decomposer import QueryDecomposer
+from backend.app.agents.evidence_checker import EvidenceChecker
 
 
 def build_rag_graph(
    *,
    retrieval_service: RetrievalService,
-   generation_service: GroundedAnswerService,
+   generation_service: GroundedAnswerService | None,
    query_analyzer: QueryAnalyzer | None = None,
    query_decomposer: QueryDecomposer | None = None,
+   evidence_checker: EvidenceChecker | None = None,
 ):
 
    async def analyze_node(state: AgentState) -> dict:
@@ -79,6 +81,18 @@ def build_rag_graph(
       return {
          "retrieval_result": result,
       }
+
+   async def assess_evidence_node(state: AgentState) -> dict:
+
+      assert evidence_checker is not None
+
+      assessment = await evidence_checker.assess(
+         state["retrieval_result"]
+      )
+
+      return {
+         "evidence_assessment": assessment,
+      }
    
    async def generate_node(state: AgentState) -> dict:
 
@@ -90,6 +104,7 @@ def build_rag_graph(
          "generated_answer": result,
       }
 
+
    builder = StateGraph(
       AgentState,
       input_schema=RAGInput,
@@ -98,7 +113,6 @@ def build_rag_graph(
    builder.add_node("analyze", analyze_node)
    builder.add_node("plan_retrieval", plan_retrieval_node)
    builder.add_node("retrieve", retrieve_node)
-   builder.add_node("generate", generate_node)
 
    builder.add_edge(START, "analyze")
 
@@ -112,7 +126,31 @@ def build_rag_graph(
    )
 
    builder.add_edge("plan_retrieval", "retrieve")
-   builder.add_edge("retrieve", "generate")
-   builder.add_edge("generate", END)
+
+   tail_node = "retrieve"
+
+   if evidence_checker is not None:
+      builder.add_node(
+         "assess_evidence",
+         assess_evidence_node,
+      )
+      builder.add_edge(
+         "retrieve",
+         "assess_evidence",
+      )
+      tail_node = "assess_evidence"
+
+   if generation_service is not None:
+      builder.add_node(
+         "generate",
+         generate_node,
+      )
+      builder.add_edge(
+         tail_node,
+         "generate",
+      )
+      builder.add_edge("generate", END)
+   else:
+      builder.add_edge(tail_node, END)
 
    return builder.compile()

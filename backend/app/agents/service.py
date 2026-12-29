@@ -5,6 +5,7 @@ from backend.app.retrieval import RetrievalService
 from backend.app.services.rag_query import RAGQueryResult
 from backend.app.agents.query_analyzer import QueryAnalyzer
 from backend.app.agents.query_decomposer import QueryDecomposer
+from backend.app.agents.evidence_checker import EvidenceChecker
 
 
 class AgenticRAGService:
@@ -17,6 +18,7 @@ class AgenticRAGService:
       generation_service: GroundedAnswerService,
       query_analyzer: QueryAnalyzer | None = None,
       query_decomposer: QueryDecomposer | None = None,
+      evidence_checker: EvidenceChecker | None = None,
    ) -> None:
 
       self.graph = build_rag_graph(
@@ -24,7 +26,9 @@ class AgenticRAGService:
          generation_service=generation_service,
          query_analyzer=query_analyzer,
          query_decomposer=query_decomposer,
+         evidence_checker=evidence_checker,
       )
+
 
    async def answer(
       self,

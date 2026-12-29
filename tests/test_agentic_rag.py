@@ -4,6 +4,8 @@ import pytest
 from langchain_core.documents import Document
 
 from backend.app.agents import AgenticRAGService
+from backend.app.agents.evidence_checker import EvidenceChecker
+from backend.app.agents.graph import build_rag_graph
 from backend.app.agents.query_analyzer import QueryAnalyzer
 from backend.app.agents.query_decomposer import QueryDecomposer
 from backend.app.core.exceptions import (
@@ -314,6 +316,171 @@ async def test_validation_before_query_analysis(query, k):
 
     classifier.generate.assert_not_called()
     store.similarity_search.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response, expected_status, expected_source",
+    [
+        (
+            '{"scope_complete":true,"requirements":['
+            '{"requirement":"Contractor access expiry",'
+            '"verdict":"supported","evidence":['
+            '{"citation_id":"S1",'
+            '"quote":"Contractor access expires after 30 days."}]}]}',
+            "sufficient",
+            "llm",
+        ),
+        (
+            '{"scope_complete":true,"requirements":['
+            '{"requirement":"Hosted access policy",'
+            '"verdict":"supported","evidence":['
+            '{"citation_id":"S1",'
+            '"quote":"Contractor access expires after 30 days."}]},'
+            '{"requirement":"Private access policy",'
+            '"verdict":"missing","evidence":[]}]}',
+            "insufficient",
+            "llm",
+        ),
+        (
+            '{"scope_complete":true,"requirements":['
+            '{"requirement":"Contractor access expiry",'
+            '"verdict":"supported","evidence":['
+            '{"citation_id":"S99",'
+            '"quote":"Contractor access expires after 30 days."}]}]}',
+            "unknown",
+            "fallback",
+        ),
+        (
+            '{"scope_complete":true,"requirements":['
+            '{"requirement":"Contractor access expiry",'
+            '"verdict":"supported","evidence":[]}]}',
+            "unknown",
+            "fallback",
+        ),
+        (
+            '{"scope_complete":true,"requirements":['
+            '{"requirement":"Contractor access expiry",'
+            '"verdict":"supported","evidence":['
+            '{"citation_id":"S1",'
+            '"quote":"Contractor access lasts for thirty days."}]}]}',
+            "unknown",
+            "fallback",
+        ),
+        (
+            '{"scope_complete":false,"requirements":['
+            '{"requirement":"Contractor access expiry",'
+            '"verdict":"supported","evidence":['
+            '{"citation_id":"S1",'
+            '"quote":"Contractor access expires after 30 days."}]}]}',
+            "unknown",
+            "llm",
+        ),
+        (
+            "Invalid JSON",
+            "unknown",
+            "fallback",
+        ),
+        (
+            LLMProviderError(),
+            "unknown",
+            "fallback",
+        ),
+    ],
+)
+async def test_evidence_assessment(
+    response,
+    expected_status,
+    expected_source,
+):
+    documents = [
+        Document(
+            page_content="Contractor access expires after 30 days.",
+            metadata={
+                "document_id": "doc-1",
+                "chunk_id": "chunk-1",
+            },
+        )
+    ]
+    retrieval, _, _, _ = build_services(documents)
+    result = await retrieval.retrieve(
+        query="When does contractor access expire?",
+        k=5,
+        document_id="doc-1",
+    )
+    provider = Mock()
+    if isinstance(response, Exception):
+        provider.generate.side_effect = response
+    else:
+        provider.generate.return_value = response
+    checker = EvidenceChecker(
+        llm_provider=provider,
+    )
+
+    assessment = await checker.assess(result)
+
+    assert assessment.status == expected_status
+    assert assessment.source == expected_source
+    provider.generate.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_evidence_checker_empty_context():
+    retrieval, _, _, _ = build_services([])
+    result = await retrieval.retrieve(
+        query="Unknown information"
+    )
+    provider = Mock()
+    checker = EvidenceChecker(
+        llm_provider=provider,
+    )
+
+    assessment = await checker.assess(result)
+
+    assert assessment.status == "insufficient"
+    assert assessment.source == "empty_context"
+    provider.generate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_evidence_assessment_in_graph():
+    documents = [
+        Document(
+            page_content="Contractor access expires after 30 days.",
+            metadata={
+                "document_id": "doc-1",
+                "chunk_id": "chunk-1",
+            },
+        )
+    ]
+    retrieval, _, _, _ = build_services(documents)
+    provider = Mock()
+    provider.generate.return_value = (
+        '{"scope_complete":true,"requirements":['
+        '{"requirement":"Contractor access expiry",'
+        '"verdict":"supported","evidence":['
+        '{"citation_id":"S1",'
+        '"quote":"Contractor access expires after 30 days."}]}]}'
+    )
+    graph = build_rag_graph(
+        retrieval_service=retrieval,
+        generation_service=None,
+        evidence_checker=EvidenceChecker(
+            llm_provider=provider,
+        ),
+    )
+
+    state = await graph.ainvoke(
+        {
+            "query": "When does contractor access expire?",
+            "k": 5,
+            "document_id": "doc-1",
+        }
+    )
+
+    assert state["evidence_assessment"].status == "sufficient"
+    assert state["evidence_assessment"].source == "llm"
+    provider.generate.assert_called_once()
 
 
 # uv run --no-sync python -m pytest tests/test_agentic_rag.py -v

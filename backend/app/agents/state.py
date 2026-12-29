@@ -4,6 +4,7 @@ from backend.app.agents.query_analyzer import QueryAnalysis
 from backend.app.generation import GroundedAnswer
 from backend.app.retrieval import RetrievalResult
 from backend.app.agents.query_decomposer import PlanSource
+from backend.app.agents.evidence_checker import EvidenceAssessment
 
 
 class RAGInput(TypedDict):
@@ -20,3 +21,4 @@ class AgentState(RAGInput):
    retrieval_plan_source: NotRequired[PlanSource]
    retrieval_result: NotRequired[RetrievalResult]
    generated_answer: NotRequired[GroundedAnswer]
+   evidence_assessment: NotRequired[EvidenceAssessment]

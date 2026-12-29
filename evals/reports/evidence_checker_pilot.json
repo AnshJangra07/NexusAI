@@ -1,0 +1,131 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "sample_mode": "balanced_pilot",
+  "seed": 42,
+  "label_status": "AI-selected evidence anchors, pending independent review",
+  "summary": {
+    "questions": 6,
+    "confusion_matrix": {
+      "complete": {
+        "sufficient": 3,
+        "insufficient": 0,
+        "unknown": 0
+      },
+      "incomplete": {
+        "sufficient": 3,
+        "insufficient": 0,
+        "unknown": 0
+      }
+    },
+    "agreement_on_decided": 0.5,
+    "decision_coverage": 1.0,
+    "false_sufficiency_rate": 1.0,
+    "unnecessary_retry_rate": 0.0,
+    "unknown_count": 0,
+    "assessment_sources": {
+      "llm": 6
+    },
+    "mean_latency_ms": 1690.0526000002476
+  },
+  "results": [
+    {
+      "question_id": "qst_0234",
+      "question_type": "semantic",
+      "question": "During the rollout of the new version of our inference cost optimizer, what is the suggested traffic ramp schedule for moving from a small canary to full production, including the minimum stabilization wait between increases?",
+      "reference": "incomplete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S1"
+        ],
+        "missing_information": [],
+        "source": "llm"
+      },
+      "latency_ms": 2522.834299998067
+    },
+    {
+      "question_id": "qst_0013",
+      "question_type": "basic",
+      "question": "What is the recommended two-stage process for rotating the signing credentials used by GPU image build and promotion pipelines, including how to cut over safely and roll back if something goes wrong?",
+      "reference": "complete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S1",
+          "S6"
+        ],
+        "missing_information": [],
+        "source": "llm"
+      },
+      "latency_ms": 992.7390000011656
+    },
+    {
+      "question_id": "qst_0190",
+      "question_type": "semantic",
+      "question": "In the February 2026 update to our inference tuning product, what change caused older route configuration payloads to start getting rejected with a 400 error, and what field needs to be removed to fix it?",
+      "reference": "complete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S5"
+        ],
+        "missing_information": [],
+        "source": "llm"
+      },
+      "latency_ms": 1044.6965000010096
+    },
+    {
+      "question_id": "qst_0440",
+      "question_type": "completeness",
+      "question": "What is the complete SOP Redwood Inference must follow to enable \"customer-managed audit log export\" (to the customer's cloud storage) across Hosted, Dedicated, and Private deployments-including required prerequisites, security approvals, configuration steps, validation, customer communication, and ongoing operations/ownership?",
+      "reference": "incomplete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S1",
+          "S2",
+          "S3",
+          "S5",
+          "S6",
+          "S9"
+        ],
+        "missing_information": [],
+        "source": "llm"
+      },
+      "latency_ms": 2529.274300002726
+    },
+    {
+      "question_id": "qst_0216",
+      "question_type": "semantic",
+      "question": "In our cross team outage process, what is the expected update rhythm for the shared incident channel from the first message through containment, including when the interval should be shortened?",
+      "reference": "incomplete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S2",
+          "S4",
+          "S10"
+        ],
+        "missing_information": [],
+        "source": "llm"
+      },
+      "latency_ms": 1482.3505999993358
+    },
+    {
+      "question_id": "qst_0035",
+      "question_type": "basic",
+      "question": "For regulated customer private VPC deployments, what is the tenant-facing monthly availability target for the inference endpoint?",
+      "reference": "complete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S1",
+          "S3"
+        ],
+        "missing_information": [],
+        "source": "llm"
+      },
+      "latency_ms": 1568.4208999991824
+    }
+  ]
+}
