@@ -70,7 +70,8 @@ def build_rag_graph(
       )
 
       result = await retrieval_service.retrieve(
-         query=queries[0],
+         query=state["query"],
+         subqueries=queries[1:],
          k=state["k"],
          document_id=state["document_id"],
       )
@@ -78,7 +79,7 @@ def build_rag_graph(
       return {
          "retrieval_result": result,
       }
-
+   
    async def generate_node(state: AgentState) -> dict:
 
       result = await generation_service.generate(

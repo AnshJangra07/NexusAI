@@ -1,16 +1,3 @@
-"""
-1. Query validation
-2. Query normalization
-3. Safe K validation
-4. Optional document filtering
-5. Stable RetrievedChunk objects
-6. Citation IDs like S1, S2
-7. Filename and page extraction
-8. Citation-ready context
-9. Controlled retrieval errors
-10. Structured logging
-"""
-
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +11,7 @@ from backend.app.core.exceptions import (
     RetrievalError,
 )
 from backend.app.core.logging import get_logger
+from backend.app.retrieval.fusion import reciprocal_rank_fusion
 
 logger = get_logger(__name__)
 
@@ -122,18 +110,62 @@ class RetrievalService:
 
         return normalized_query, effective_k
 
+    def _build_search_queries(
+        self,
+        original_query: str,
+        subqueries: tuple[str, ...],
+    ) -> tuple[str, ...]:
+
+        if len(subqueries) > 2:
+            raise InvalidQueryError(
+                message="At most two additional queries are permitted."
+            )
+
+        queries = [original_query]
+
+        seen = {original_query.casefold()}
+
+        for subquery in subqueries:
+
+            try:
+                normalized = self._normalize_query(subquery)
+
+            except InvalidQueryError:
+
+                logger.warning(
+                    "invalid_retrieval_subquery_skipped"
+                )
+
+                continue
+
+            key = normalized.casefold()
+
+            if key in seen:
+                continue
+
+            queries.append(normalized)
+            seen.add(key)
+
+        return tuple(queries)
+
     async def retrieve(
         self,
         *,
         query: str,
         k: int | None = None,
         document_id: str | None = None,
+        subqueries: tuple[str, ...] = (),
     ) -> RetrievalResult:
-        """Retrieve relevant chunks and build citation-ready context."""
+        """Retrieve and optionally fuse multiple search queries."""
 
         normalized_query, effective_k = self.validate_request(
             query=query,
             k=k,
+        )
+
+        search_queries = self._build_search_queries(
+            normalized_query,
+            subqueries,
         )
 
         candidate_k = (
@@ -143,15 +175,44 @@ class RetrievalService:
         )
 
         try:
-            documents = await asyncio.to_thread(
-                self.vector_store.similarity_search,
-                normalized_query,
-                k=candidate_k,
-                document_id=document_id,
+            ranked_lists = []
+
+            for search_query in search_queries:
+
+                candidates = await asyncio.to_thread(
+                    self.vector_store.similarity_search,
+                    search_query,
+                    k=candidate_k,
+                    document_id=document_id,
+                )
+
+                ranked_lists.append(candidates)
+
+            raw_candidate_count = sum(
+                len(items)
+                for items in ranked_lists
             )
+
+            if len(search_queries) == 1:
+
+                # Preserve existing baseline behavior.
+                documents = ranked_lists[0]
+
+            else:
+
+                documents = reciprocal_rank_fusion(
+                    ranked_lists
+                )
+
+            fused_candidate_count = len(documents)
+
+            # Bound cross-encoder computation.
+            documents = documents[:candidate_k]
+
             candidate_count = len(documents)
 
             if self.reranker is not None and len(documents) > 1:
+
                 documents = await asyncio.to_thread(
                     self.reranker.rerank,
                     normalized_query,
@@ -159,13 +220,17 @@ class RetrievalService:
                 )
 
             documents = documents[:effective_k]
+
         except AppError:
             raise
+
         except Exception as exc:
+
             logger.exception(
                 "document_retrieval_failed",
                 query_length=len(normalized_query),
                 requested_results=effective_k,
+                query_count=len(search_queries),
                 document_id=document_id,
                 error_type=type(exc).__name__,
             )
@@ -195,9 +260,12 @@ class RetrievalService:
         logger.info(
             "document_retrieval_completed",
             query_length=len(normalized_query),
+            query_count=len(search_queries),
             requested_results=effective_k,
             result_count=len(chunks),
             candidate_k=candidate_k,
+            raw_candidate_count=raw_candidate_count,
+            fused_candidate_count=fused_candidate_count,
             candidate_count=candidate_count,
             reranking_enabled=self.reranker is not None,
             document_id=document_id,
@@ -208,7 +276,7 @@ class RetrievalService:
             chunks=chunks,
             context=context,
         )
-
+    
     def _normalize_query(self, query: str) -> str:
         """Validate and normalize a user retrieval query."""
 

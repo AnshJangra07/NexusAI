@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 from langchain_core.documents import Document
@@ -246,7 +246,7 @@ async def test_query_decomposition(
     ["direct", "complex"],
 )
 async def test_conditional_decomposition(route):
-    retrieval, generation, _, _ = build_services([])
+    retrieval, generation, store, _ = build_services([])
     classifier = Mock()
     classifier.generate.return_value = (
         f'{{"route": "{route}"}}'
@@ -276,14 +276,18 @@ async def test_conditional_decomposition(route):
 
     if route == "complex":
         planner.generate.assert_called_once()
-        assert state["retrieval_queries"] == (
-            "Compare deployments",
-            "Hosted security",
-            "Private security",
-        )
+        assert store.similarity_search.call_args_list == [
+            call("Compare deployments", k=5, document_id="doc-1"),
+            call("Hosted security", k=5, document_id="doc-1"),
+            call("Private security", k=5, document_id="doc-1"),
+        ]
     else:
         planner.generate.assert_not_called()
-        assert "retrieval_queries" not in state
+        store.similarity_search.assert_called_once_with(
+            "Compare deployments",
+            k=5,
+            document_id="doc-1",
+        )
 
 
 @pytest.mark.asyncio
