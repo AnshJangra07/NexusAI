@@ -9,6 +9,7 @@ from backend.app.retrieval import RetrievalResult, RetrievedChunk
 from backend.app.agents.graph import build_rag_graph
 from backend.app.agents.query_analyzer import QueryAnalyzer
 from backend.app.agents.query_decomposer import QueryDecomposer
+from backend.app.agents.query_refiner import QueryRefiner
 from backend.app.core.exceptions import (
     InvalidQueryError,
     LLMProviderError,
@@ -538,6 +539,120 @@ async def test_evidence_assessment_in_graph():
     assert state["evidence_assessment"].status == "sufficient"
     assert state["evidence_assessment"].source == "llm"
     provider.generate_structured.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_adaptive_retrieval_recovers_context():
+    retrieval, _, store, _ = build_services([])
+
+    document = Document(
+        page_content="Contractor access expires after 30 days.",
+        metadata={
+            "document_id": "doc-1",
+            "chunk_id": "chunk-1",
+        },
+    )
+    store.similarity_search.side_effect = [
+        [],
+        [],
+        [document],
+    ]
+
+    provider = Mock()
+    provider.generate_structured.return_value = (
+        '{"search_query":"Contractor access expiry policy"}'
+    )
+
+    graph = build_rag_graph(
+        retrieval_service=retrieval,
+        generation_service=None,
+        query_refiner=QueryRefiner(
+            llm_provider=provider,
+        ),
+    )
+
+    state = await graph.ainvoke(
+        {
+            "query": "When does contractor access expire?",
+            "k": 5,
+            "document_id": "doc-1",
+        }
+    )
+
+    assert state["retry_attempts"] == 1
+    assert state["retry_status"] == "recovered"
+    assert state["retrieval_result"].has_context
+    assert len(state["retrieval_result"].chunks) == 1
+
+    provider.generate_structured.assert_called_once()
+    assert store.similarity_search.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_adaptive_retrieval_skips_existing_context():
+    document = Document(
+        page_content="Contractor access expires after 30 days.",
+        metadata={
+            "document_id": "doc-1",
+            "chunk_id": "chunk-1",
+        },
+    )
+    retrieval, _, store, _ = build_services([document])
+    provider = Mock()
+
+    graph = build_rag_graph(
+        retrieval_service=retrieval,
+        generation_service=None,
+        query_refiner=QueryRefiner(
+            llm_provider=provider,
+        ),
+    )
+
+    state = await graph.ainvoke(
+        {
+            "query": "When does contractor access expire?",
+            "k": 5,
+            "document_id": "doc-1",
+        }
+    )
+
+    assert state["retry_attempts"] == 0
+    assert state["retry_status"] == "not_needed"
+
+    provider.generate_structured.assert_not_called()
+    store.similarity_search.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_adaptive_retrieval_stops_after_one_retry():
+    retrieval, _, store, _ = build_services([])
+    provider = Mock()
+    provider.generate_structured.return_value = (
+        '{"search_query":"Alternative policy search"}'
+    )
+
+    graph = build_rag_graph(
+        retrieval_service=retrieval,
+        generation_service=None,
+        query_refiner=QueryRefiner(
+            llm_provider=provider,
+        ),
+    )
+
+    state = await graph.ainvoke(
+        {
+            "query": "Unknown information",
+            "k": 5,
+            "document_id": None,
+        }
+    )
+
+    assert state["retry_attempts"] == 1
+    assert state["retry_status"] == "still_empty"
+    assert not state["retrieval_result"].has_context
+
+    provider.generate_structured.assert_called_once()
+    assert store.similarity_search.call_count == 3
 
 
 # uv run --no-sync python -m pytest tests/test_agentic_rag.py -v

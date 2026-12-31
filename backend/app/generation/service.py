@@ -1,6 +1,6 @@
 import asyncio
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from backend.app.core.exceptions import (
@@ -15,6 +15,10 @@ from backend.app.generation.prompts import (
 from backend.app.retrieval import (
     RetrievalResult,
     RetrievedChunk,
+)
+from backend.app.retrieval.context import (
+    build_source_context,
+    format_source_chunk,
 )
 
 logger = get_logger(__name__)
@@ -199,31 +203,33 @@ class GroundedAnswerService:
         used_characters = 0
 
         for chunk in chunks:
+            if not chunk.content.strip():
+                continue
+
             block = self._format_chunk(chunk)
-            block_length = len(block)
+            separator = 2 if selected else 0
+            required = len(block) + separator
 
-            if selected and used_characters + block_length > self.max_context_characters:
-                break
+            if used_characters + required <= self.max_context_characters:
+                selected.append(chunk)
+                used_characters += required
+                continue
 
-            if not selected and block_length > self.max_context_characters:
-                truncated_content = chunk.content[: self.max_context_characters]
+            if not selected:
+                header_length = len(block) - len(chunk.content)
+                available = self.max_context_characters - header_length
 
-                selected.append(
-                    RetrievedChunk(
-                        citation_id=chunk.citation_id,
-                        rank=chunk.rank,
-                        content=truncated_content,
-                        document_id=chunk.document_id,
-                        chunk_id=chunk.chunk_id,
-                        filename=chunk.filename,
-                        page_number=chunk.page_number,
-                        metadata=chunk.metadata,
-                    )
-                )
-                break
+                if available > 0:
+                    content = chunk.content[:available]
+                    if content.strip():
+                        selected.append(
+                            replace(
+                                chunk,
+                                content=content,
+                            )
+                        )
 
-            selected.append(chunk)
-            used_characters += block_length
+            break
 
         return tuple(selected)
 
@@ -231,22 +237,7 @@ class GroundedAnswerService:
     def _format_chunk(chunk: RetrievedChunk) -> str:
         """Format one source chunk for the language-model prompt."""
 
-        header_parts = [
-            f"[{chunk.citation_id}]",
-        ]
-
-        if chunk.filename:
-            header_parts.append(f"file={chunk.filename}")
-
-        if chunk.page_number is not None:
-            header_parts.append(f"page={chunk.page_number}")
-
-        if chunk.document_id:
-            header_parts.append(f"document_id={chunk.document_id}")
-
-        header = " | ".join(header_parts)
-
-        return f"{header}\n{chunk.content}"
+        return format_source_chunk(chunk)
 
     def _build_context(
         self,
@@ -254,7 +245,7 @@ class GroundedAnswerService:
     ) -> str:
         """Build the final source context sent to the LLM."""
 
-        return "\n\n".join(self._format_chunk(chunk) for chunk in chunks)
+        return build_source_context(chunks)
 
     @staticmethod
     def _normalize_answer(answer: str) -> str:

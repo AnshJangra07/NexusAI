@@ -6,6 +6,8 @@ from backend.app.services.rag_query import RAGQueryResult
 from backend.app.agents.query_analyzer import QueryAnalyzer
 from backend.app.agents.query_decomposer import QueryDecomposer
 from backend.app.agents.evidence_checker import EvidenceChecker
+from backend.app.agents.query_refiner import QueryRefiner
+from backend.app.agents.context_optimizer import ContextOptimizer
 
 
 class AgenticRAGService:
@@ -19,6 +21,8 @@ class AgenticRAGService:
       query_analyzer: QueryAnalyzer | None = None,
       query_decomposer: QueryDecomposer | None = None,
       evidence_checker: EvidenceChecker | None = None,
+      query_refiner: QueryRefiner | None = None,
+      context_optimizer: ContextOptimizer | None = None,
    ) -> None:
 
       self.graph = build_rag_graph(
@@ -27,6 +31,8 @@ class AgenticRAGService:
          query_analyzer=query_analyzer,
          query_decomposer=query_decomposer,
          evidence_checker=evidence_checker,
+         query_refiner=query_refiner,
+         context_optimizer=context_optimizer,
       )
 
 

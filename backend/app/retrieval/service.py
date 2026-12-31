@@ -11,6 +11,7 @@ from backend.app.core.exceptions import (
     RetrievalError,
 )
 from backend.app.core.logging import get_logger
+from backend.app.retrieval.context import build_source_context
 from backend.app.retrieval.fusion import reciprocal_rank_fusion
 
 logger = get_logger(__name__)
@@ -375,24 +376,4 @@ class RetrievalService:
     ) -> str:
         """Build numbered source blocks for the future LLM prompt."""
 
-        context_blocks: list[str] = []
-
-        for chunk in chunks:
-            header_parts = [
-                f"[{chunk.citation_id}]",
-            ]
-
-            if chunk.filename:
-                header_parts.append(f"file={chunk.filename}")
-
-            if chunk.page_number is not None:
-                header_parts.append(f"page={chunk.page_number}")
-
-            if chunk.document_id:
-                header_parts.append(f"document_id={chunk.document_id}")
-
-            header = " | ".join(header_parts)
-
-            context_blocks.append(f"{header}\n{chunk.content}")
-
-        return "\n\n".join(context_blocks)
+        return build_source_context(chunks)

@@ -9,6 +9,13 @@ from backend.app.generation import GroundedAnswerService
 from backend.app.retrieval import RetrievalService
 from backend.app.agents.query_decomposer import QueryDecomposer
 from backend.app.agents.evidence_checker import EvidenceChecker
+from backend.app.agents.query_refiner import QueryRefiner
+from backend.app.agents.context_optimizer import ContextOptimizer
+from backend.app.core.exceptions import RetrievalError, VectorStoreError
+from backend.app.core.logging import get_logger
+from backend.app.retrieval import RetrievalResult
+
+logger = get_logger(__name__)
 
 
 def build_rag_graph(
@@ -18,6 +25,8 @@ def build_rag_graph(
    query_analyzer: QueryAnalyzer | None = None,
    query_decomposer: QueryDecomposer | None = None,
    evidence_checker: EvidenceChecker | None = None,
+   query_refiner: QueryRefiner | None = None,
+   context_optimizer: ContextOptimizer | None = None,
 ):
 
    async def analyze_node(state: AgentState) -> dict:
@@ -80,14 +89,122 @@ def build_rag_graph(
 
       return {
          "retrieval_result": result,
+         "retry_attempts": 0,
+         "retry_status": (
+            "disabled"
+            if query_refiner is None
+            else "not_needed"
+            if result.has_context
+            else "pending"
+         ),
       }
+
+   def route_after_retrieval(state: AgentState) -> str:
+      if (
+         query_refiner is not None
+         and not state["retrieval_result"].has_context
+         and state.get("retry_attempts", 0) == 0
+      ):
+         return "retry"
+
+      return "continue"
+
+   async def retry_retrieval_node(state: AgentState) -> dict:
+      assert query_refiner is not None
+
+      initial_result = state["retrieval_result"]
+      refinement = await query_refiner.refine(initial_result)
+
+      if refinement.query is None:
+         return {
+            "retry_refinement": refinement,
+            "retry_status": "skipped",
+         }
+
+      existing_queries = {
+         " ".join(query.split()).casefold()
+         for query in state.get(
+            "retrieval_queries",
+            (state["query"],),
+         )
+      }
+
+      if refinement.query.casefold() in existing_queries:
+         return {
+            "retry_refinement": refinement,
+            "retry_status": "duplicate",
+         }
+
+      retry_queries = (
+         state["query"],
+         refinement.query,
+      )
+      updates = {
+         "retry_refinement": refinement,
+         "retry_queries": retry_queries,
+         "retry_attempts": 1,
+      }
+
+      try:
+         result = await retrieval_service.retrieve(
+            query=state["query"],
+            subqueries=(refinement.query,),
+            k=state["k"],
+            document_id=state["document_id"],
+         )
+      except (RetrievalError, VectorStoreError) as exc:
+         logger.warning(
+            "adaptive_retrieval_failed",
+            error_type=type(exc).__name__,
+         )
+         return {
+            **updates,
+            "retry_status": "retrieval_error",
+         }
+
+      if not result.has_context:
+         return {
+            **updates,
+            "retry_status": "still_empty",
+         }
+
+      return {
+         **updates,
+         "retrieval_result": result,
+         "retry_status": "recovered",
+      }
+
+   async def optimize_context_node(state: AgentState) -> dict:
+      assert context_optimizer is not None
+
+      generation_limit = (
+         generation_service.max_context_characters
+         if generation_service is not None
+         else None
+      )
+      optimization = context_optimizer.optimize(
+         state["retrieval_result"],
+         generation_limit=generation_limit,
+      )
+
+      return {
+         "context_optimization": optimization,
+      }
+
+   def get_generation_context(state: AgentState) -> RetrievalResult:
+      optimization = state.get("context_optimization")
+
+      if optimization is not None:
+         return optimization.result
+
+      return state["retrieval_result"]
 
    async def assess_evidence_node(state: AgentState) -> dict:
 
       assert evidence_checker is not None
 
       assessment = await evidence_checker.assess(
-         state["retrieval_result"]
+         get_generation_context(state)
       )
 
       return {
@@ -97,7 +214,7 @@ def build_rag_graph(
    async def generate_node(state: AgentState) -> dict:
 
       result = await generation_service.generate(
-         retrieval_result=state["retrieval_result"],
+         retrieval_result=get_generation_context(state),
       )
 
       return {
@@ -127,30 +244,70 @@ def build_rag_graph(
 
    builder.add_edge("plan_retrieval", "retrieve")
 
-   tail_node = "retrieve"
-
    if evidence_checker is not None:
       builder.add_node(
          "assess_evidence",
          assess_evidence_node,
       )
-      builder.add_edge(
-         "retrieve",
-         "assess_evidence",
-      )
-      tail_node = "assess_evidence"
 
    if generation_service is not None:
       builder.add_node(
          "generate",
          generate_node,
       )
-      builder.add_edge(
-         tail_node,
-         "generate",
+
+   final_node = (
+      "generate"
+      if generation_service is not None
+      else END
+   )
+   next_node = (
+      "assess_evidence"
+      if evidence_checker is not None
+      else final_node
+   )
+
+   if context_optimizer is not None:
+      builder.add_node(
+         "optimize_context",
+         optimize_context_node,
       )
-      builder.add_edge("generate", END)
+      builder.add_edge(
+         "optimize_context",
+         next_node,
+      )
+      next_node = "optimize_context"
+
+   if query_refiner is not None:
+      builder.add_node(
+         "retry_retrieval",
+         retry_retrieval_node,
+      )
+      builder.add_conditional_edges(
+         "retrieve",
+         route_after_retrieval,
+         {
+            "retry": "retry_retrieval",
+            "continue": next_node,
+         },
+      )
+      builder.add_edge(
+         "retry_retrieval",
+         next_node,
+      )
    else:
-      builder.add_edge(tail_node, END)
+      builder.add_edge(
+         "retrieve",
+         next_node,
+      )
+
+   if evidence_checker is not None:
+      builder.add_edge(
+         "assess_evidence",
+         final_node,
+      )
+
+   if generation_service is not None:
+      builder.add_edge("generate", END)
 
    return builder.compile()
