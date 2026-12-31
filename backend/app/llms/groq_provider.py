@@ -1,4 +1,5 @@
 import time
+from typing import Any
 
 from groq import (
     APIConnectionError,
@@ -56,6 +57,7 @@ class GroqLLMProvider(BaseLLMProvider):
         *,
         system_prompt: str,
         user_prompt: str,
+        response_format: dict[str, Any] | None = None,
     ) -> str:
         """Generate one text response using Groq."""
 
@@ -78,6 +80,7 @@ class GroqLLMProvider(BaseLLMProvider):
         response = self._generate_with_retries(
             system_prompt=normalized_system_prompt,
             user_prompt=normalized_user_prompt,
+            response_format=response_format,
         )
 
         choices = getattr(response, "choices", None)
@@ -116,21 +119,72 @@ class GroqLLMProvider(BaseLLMProvider):
                 },
             )
 
+        finish_reason = self._get_finish_reason(response)
+
+        if response_format is not None and finish_reason == "length":
+            raise LLMProviderError(
+                message="Structured response exceeded the output budget.",
+                details={
+                    "provider": "groq",
+                    "model": self.model_name,
+                    "finish_reason": finish_reason,
+                },
+            )
+
         logger.info(
             "groq_generation_completed",
             model=self.model_name,
             output_length=len(normalized_output),
+            finish_reason=finish_reason,
+            structured_output=response_format is not None,
         )
 
         return normalized_output
+
+    def generate_structured(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        schema_name: str,
+        schema: dict[str, Any],
+    ) -> str:
+        if self.model_name not in {
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+        }:
+            return super().generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                schema_name=schema_name,
+                schema=schema,
+            )
+
+        return self.generate(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema_name,
+                    "strict": True,
+                    "schema": schema,
+                },
+            },
+        )
 
     def _generate_with_retries(
         self,
         *,
         system_prompt: str,
         user_prompt: str,
+        response_format: dict[str, Any] | None = None,
     ):
         """Call Groq, retrying transient API and connection errors."""
+
+        request_options = {}
+        if response_format is not None:
+            request_options["response_format"] = response_format
 
         for attempt in range(self.max_retries + 1):
             try:
@@ -148,6 +202,7 @@ class GroqLLMProvider(BaseLLMProvider):
                     ],
                     max_tokens=self.max_output_tokens,
                     temperature=self.temperature,
+                    **request_options,
                 )
             except APIError as exc:
                 status_code = self._safe_status_code(getattr(exc, "status_code", None))

@@ -5,6 +5,7 @@ from langchain_core.documents import Document
 
 from backend.app.agents import AgenticRAGService
 from backend.app.agents.evidence_checker import EvidenceChecker
+from backend.app.retrieval import RetrievalResult, RetrievedChunk
 from backend.app.agents.graph import build_rag_graph
 from backend.app.agents.query_analyzer import QueryAnalyzer
 from backend.app.agents.query_decomposer import QueryDecomposer
@@ -325,55 +326,67 @@ async def test_validation_before_query_analysis(query, k):
         (
             '{"scope_complete":true,"requirements":['
             '{"requirement":"Contractor access expiry",'
-            '"verdict":"supported","evidence":['
-            '{"citation_id":"S1",'
-            '"quote":"Contractor access expires after 30 days."}]}]}',
+            '"candidate_answer":"30 days","verdict":"supported",'
+            '"evidence_span_ids":["S1.P1"],"scope_verdict":"matched",'
+            '"scope_span_ids":["S1.P1"]}]}',
             "sufficient",
             "llm",
         ),
         (
             '{"scope_complete":true,"requirements":['
             '{"requirement":"Hosted access policy",'
-            '"verdict":"supported","evidence":['
-            '{"citation_id":"S1",'
-            '"quote":"Contractor access expires after 30 days."}]},'
-            '{"requirement":"Private access policy",'
-            '"verdict":"missing","evidence":[]}]}',
+            '"candidate_answer":"30 days","verdict":"supported",'
+            '"evidence_span_ids":["S1.P1"],"scope_verdict":"matched",'
+            '"scope_span_ids":["S1.P1"]},'
+            '{"requirement":"Private access policy","verdict":"missing",'
+            '"candidate_answer":"","evidence_span_ids":[],'
+            '"scope_verdict":"missing","scope_span_ids":[]}]}',
             "insufficient",
             "llm",
         ),
         (
             '{"scope_complete":true,"requirements":['
             '{"requirement":"Contractor access expiry",'
-            '"verdict":"supported","evidence":['
-            '{"citation_id":"S99",'
-            '"quote":"Contractor access expires after 30 days."}]}]}',
+            '"candidate_answer":"30 days","verdict":"supported",'
+            '"evidence_span_ids":["S99.P1"],"scope_verdict":"matched",'
+            '"scope_span_ids":["S1.P1"]}]}',
             "unknown",
             "fallback",
         ),
         (
             '{"scope_complete":true,"requirements":['
             '{"requirement":"Contractor access expiry",'
-            '"verdict":"supported","evidence":[]}]}',
+            '"candidate_answer":"","verdict":"supported",'
+            '"evidence_span_ids":[],"scope_verdict":"matched",'
+            '"scope_span_ids":["S1.P1"]}]}',
             "unknown",
             "fallback",
         ),
         (
             '{"scope_complete":true,"requirements":['
             '{"requirement":"Contractor access expiry",'
-            '"verdict":"supported","evidence":['
-            '{"citation_id":"S1",'
-            '"quote":"Contractor access lasts for thirty days."}]}]}',
+            '"candidate_answer":"30 days","verdict":"supported",'
+            '"evidence_span_ids":["S1.P99"],"scope_verdict":"matched",'
+            '"scope_span_ids":["S1.P1"]}]}',
             "unknown",
             "fallback",
         ),
         (
             '{"scope_complete":false,"requirements":['
             '{"requirement":"Contractor access expiry",'
-            '"verdict":"supported","evidence":['
-            '{"citation_id":"S1",'
-            '"quote":"Contractor access expires after 30 days."}]}]}',
+            '"candidate_answer":"30 days","verdict":"supported",'
+            '"evidence_span_ids":["S1.P1"],"scope_verdict":"matched",'
+            '"scope_span_ids":["S1.P1"]}]}',
             "unknown",
+            "llm",
+        ),
+        (
+            '{"scope_complete":true,"requirements":['
+            '{"requirement":"Contractor access expiry",'
+            '"candidate_answer":"30 days","verdict":"supported",'
+            '"evidence_span_ids":["S1.P1"],"scope_verdict":"missing",'
+            '"scope_span_ids":[]}]}',
+            "insufficient",
             "llm",
         ),
         (
@@ -410,9 +423,9 @@ async def test_evidence_assessment(
     )
     provider = Mock()
     if isinstance(response, Exception):
-        provider.generate.side_effect = response
+        provider.generate_structured.side_effect = response
     else:
-        provider.generate.return_value = response
+        provider.generate_structured.return_value = response
     checker = EvidenceChecker(
         llm_provider=provider,
     )
@@ -421,7 +434,51 @@ async def test_evidence_assessment(
 
     assert assessment.status == expected_status
     assert assessment.source == expected_source
-    provider.generate.assert_called_once()
+    provider.generate_structured.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_evidence_scope_from_unrelated_document_is_uncertain():
+    retrieval_result = RetrievalResult(
+        query="When does contractor access expire?",
+        chunks=(
+            RetrievedChunk(
+                citation_id="S1",
+                rank=1,
+                content="Contractor access expires after 30 days.",
+                document_id="policy-a",
+                chunk_id="chunk-a",
+                filename="policy-a.pdf",
+                page_number=None,
+                metadata={},
+            ),
+            RetrievedChunk(
+                citation_id="S2",
+                rank=2,
+                content="This policy applies to contractor access.",
+                document_id="policy-b",
+                chunk_id="chunk-b",
+                filename="policy-b.pdf",
+                page_number=None,
+                metadata={},
+            ),
+        ),
+        context="",
+    )
+    provider = Mock()
+    provider.generate_structured.return_value = (
+        '{"scope_complete":true,"requirements":['
+        '{"requirement":"Contractor access expiry",'
+        '"candidate_answer":"30 days","verdict":"supported",'
+        '"evidence_span_ids":["S1.P1"],"scope_verdict":"matched",'
+        '"scope_span_ids":["S2.P1"]}]}'
+    )
+    checker = EvidenceChecker(llm_provider=provider)
+
+    assessment = await checker.assess(retrieval_result)
+
+    assert assessment.status == "unknown"
+    assert assessment.requirements[0]["verdict"] == "uncertain"
 
 
 @pytest.mark.asyncio
@@ -439,7 +496,7 @@ async def test_evidence_checker_empty_context():
 
     assert assessment.status == "insufficient"
     assert assessment.source == "empty_context"
-    provider.generate.assert_not_called()
+    provider.generate_structured.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -455,12 +512,12 @@ async def test_evidence_assessment_in_graph():
     ]
     retrieval, _, _, _ = build_services(documents)
     provider = Mock()
-    provider.generate.return_value = (
+    provider.generate_structured.return_value = (
         '{"scope_complete":true,"requirements":['
         '{"requirement":"Contractor access expiry",'
-        '"verdict":"supported","evidence":['
-        '{"citation_id":"S1",'
-        '"quote":"Contractor access expires after 30 days."}]}]}'
+        '"candidate_answer":"30 days","verdict":"supported",'
+        '"evidence_span_ids":["S1.P1"],"scope_verdict":"matched",'
+        '"scope_span_ids":["S1.P1"]}]}'
     )
     graph = build_rag_graph(
         retrieval_service=retrieval,
@@ -480,7 +537,7 @@ async def test_evidence_assessment_in_graph():
 
     assert state["evidence_assessment"].status == "sufficient"
     assert state["evidence_assessment"].source == "llm"
-    provider.generate.assert_called_once()
+    provider.generate_structured.assert_called_once()
 
 
 # uv run --no-sync python -m pytest tests/test_agentic_rag.py -v

@@ -46,6 +46,40 @@ def test_generate_uses_groq_chat_completion(monkeypatch) -> None:
     client.close.assert_called_once_with()
 
 
+def test_generate_structured_uses_native_schema_for_supported_model(monkeypatch) -> None:
+    client = Mock()
+    client.chat.completions.create.return_value = SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                message=SimpleNamespace(content='{"scope_complete":true,"requirements":[]}'),
+                finish_reason="stop",
+            )
+        ]
+    )
+    groq_client_class = Mock(return_value=client)
+    monkeypatch.setattr(groq_module, "Groq", groq_client_class)
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("test-key"))
+
+    provider = GroqLLMProvider(model_name="openai/gpt-oss-120b")
+    result = provider.generate_structured(
+        system_prompt="system",
+        user_prompt="user",
+        schema_name="evidence_assessment",
+        schema={"type": "object", "properties": {}, "required": []},
+    )
+
+    assert result.startswith("{")
+    client.chat.completions.create.assert_called_once()
+    assert client.chat.completions.create.call_args.kwargs["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "evidence_assessment",
+            "strict": True,
+            "schema": {"type": "object", "properties": {}, "required": []},
+        },
+    }
+
+
 def test_missing_api_key_raises_configuration_error(monkeypatch) -> None:
     groq_client_class = Mock()
     monkeypatch.setattr(groq_module, "Groq", groq_client_class)

@@ -1,0 +1,101 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "sample_mode": "balanced_pilot",
+  "seed": 42,
+  "label_status": "AI-selected evidence anchors, pending independent review",
+  "summary": {
+    "questions": 2,
+    "confusion_matrix": {
+      "complete": {
+        "sufficient": 1,
+        "insufficient": 0,
+        "unknown": 0
+      },
+      "incomplete": {
+        "sufficient": 1,
+        "insufficient": 0,
+        "unknown": 0
+      }
+    },
+    "agreement_on_decided": 0.5,
+    "decision_coverage": 1.0,
+    "false_sufficiency_rate": 1.0,
+    "unnecessary_retry_rate": 0.0,
+    "unknown_count": 0,
+    "assessment_sources": {
+      "llm": 2
+    },
+    "mean_latency_ms": 1306.073350006045
+  },
+  "results": [
+    {
+      "question_id": "qst_0035",
+      "question_type": "basic",
+      "question": "For regulated customer private VPC deployments, what is the tenant-facing monthly availability target for the inference endpoint?",
+      "reference": "complete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S1",
+          "S3"
+        ],
+        "missing_information": [],
+        "source": "llm",
+        "requirements": [
+          {
+            "requirement": "Tenant-facing monthly availability target for the inference endpoint in regulated customer private VPC deployments",
+            "verdict": "supported",
+            "evidence_span_ids": [
+              "S1.P1",
+              "S3.P4"
+            ],
+            "evidence": [
+              {
+                "citation_id": "S1",
+                "span_id": "S1.P1",
+                "quote": "SLOs and performance thresholds (tenant-facing): - Availability: 99.95% monthly for tenant inference endpoint (measurement: synthetic probes from customer region + control-plane logs). - Latency: p95 < 120ms for 256-token synchronous calls; p95 < 250ms for 1024-token calls (measured at ingress for"
+              },
+              {
+                "citation_id": "S3",
+                "span_id": "S3.P4",
+                "quote": "1) Ensure visibility to support 99.95% tenant-facing availability SLO and latency SLOs (see SLOs section). 2) Collect and preserve evidence for security and compliance audits with tamper-evident retention controls. 3) Standardize acceptance tests and artifacts to reduce delivery time and avoid"
+              }
+            ]
+          }
+        ]
+      },
+      "latency_ms": 1347.3684000055073
+    },
+    {
+      "question_id": "qst_0021",
+      "question_type": "basic",
+      "question": "What is the expected turnaround time for security to approve access to a high risk internal tool role in Redwood's tool access governance process?",
+      "reference": "incomplete",
+      "assessment": {
+        "status": "sufficient",
+        "supporting_citations": [
+          "S1"
+        ],
+        "missing_information": [],
+        "source": "llm",
+        "requirements": [
+          {
+            "requirement": "Expected turnaround time for security to approve access to a high risk internal tool role in Redwood's tool access governance process",
+            "verdict": "supported",
+            "evidence_span_ids": [
+              "S1.P4"
+            ],
+            "evidence": [
+              {
+                "citation_id": "S1",
+                "span_id": "S1.P4",
+                "quote": "If no response, escalate to manager's skip-level. 3. If the role is privileged, Security reviewer has 2 business days to respond; may place conditions (MFA, limited scope). 4. IAM admin provisions access. Provisioning events must include ticket ID and expiration. SLOs and monitoring: - 90% of"
+              }
+            ]
+          }
+        ]
+      },
+      "latency_ms": 1264.7783000065829
+    }
+  ]
+}
