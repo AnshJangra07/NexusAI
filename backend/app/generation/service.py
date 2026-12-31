@@ -1,4 +1,3 @@
-import asyncio
 import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Protocol
@@ -14,6 +13,7 @@ from backend.app.generation.prompts import (
     GROUNDING_SYSTEM_PROMPT,
     build_grounded_user_prompt,
 )
+from backend.app.llms.chains import structured_chain
 from backend.app.retrieval import (
     RetrievalResult,
     RetrievedChunk,
@@ -109,6 +109,9 @@ class GroundedAnswerService:
             raise ValueError("max_context_characters must be at least 1.")
 
         self.llm_provider = llm_provider
+        self.chain = structured_chain(
+            llm_provider, GROUNDING_SYSTEM_PROMPT, GenerationResponse, "grounded_answer"
+        )
         self.max_context_characters = max_context_characters
 
     async def generate(
@@ -136,13 +139,11 @@ class GroundedAnswerService:
         )
 
         try:
-            raw_answer = await asyncio.to_thread(
-                self.llm_provider.generate_structured,
-                system_prompt=GROUNDING_SYSTEM_PROMPT,
-                user_prompt=user_prompt,
-                schema_name="grounded_answer",
-                schema=GenerationResponse.model_json_schema(),
-            )
+            response = await self.chain.ainvoke({"user_prompt": user_prompt})
+        except (ValidationError, TypeError, ValueError):
+            raise GenerationError(
+                message="The language model returned an invalid structured answer."
+            ) from None
         except AppError:
             raise
         except Exception as exc:
@@ -158,13 +159,6 @@ class GroundedAnswerService:
                     "error_type": type(exc).__name__,
                     "source_count": len(selected_chunks),
                 }
-            ) from None
-
-        try:
-            response = GenerationResponse.model_validate_json(raw_answer)
-        except (ValidationError, TypeError, ValueError):
-            raise GenerationError(
-                message="The language model returned an invalid structured answer."
             ) from None
 
         # An abstention is an explicit model decision, not a fallback for a

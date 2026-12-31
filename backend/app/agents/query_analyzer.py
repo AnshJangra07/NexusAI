@@ -1,4 +1,3 @@
-import asyncio
 import json
 from dataclasses import dataclass
 from typing import Literal
@@ -8,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from backend.app.core.exceptions import LLMProviderError
 from backend.app.core.logging import get_logger
 from backend.app.llms.base import BaseLLMProvider
+from backend.app.llms.chains import structured_chain
 
 logger = get_logger(__name__)
 
@@ -88,22 +88,16 @@ class QueryAnalyzer:
       llm_provider: BaseLLMProvider,
    ) -> None:
       self.llm_provider = llm_provider
+      self.chain = structured_chain(
+         llm_provider, QUERY_ANALYSIS_PROMPT, RouteResponse, "query_analysis", native=False,
+      )
 
    async def analyze(self, query: str) -> QueryAnalysis:
 
       try:
-         response = await asyncio.to_thread(
-               self.llm_provider.generate,
-               system_prompt=QUERY_ANALYSIS_PROMPT,
-               user_prompt=json.dumps(
-                  {"question": query},
-                  ensure_ascii=False,
-               ),
-         )
-
-         decision = RouteResponse.model_validate_json(
-               response
-         )
+         decision = await self.chain.ainvoke({
+            "user_prompt": json.dumps({"question": query}, ensure_ascii=False),
+         })
 
       except (LLMProviderError, ValidationError) as exc:
 

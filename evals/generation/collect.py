@@ -124,6 +124,7 @@ def build_config(config, *, dataset, seed, top_k, interval, collection_name):
     ]
     paths.extend(ROOT / path for path in (
         "backend/app/services/rag_query.py", "backend/app/services/rag_factory.py",
+        "backend/app/services/rag_tracing.py",
         "backend/app/core/config.py", "evals/config.py", "evals/checkpoint.py",
         "evals/dataset.py", "evals/models.py", "evals/generation/collect.py",
     ))

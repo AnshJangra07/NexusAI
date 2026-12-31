@@ -37,6 +37,7 @@ def build_fingerprint() -> str:
         "backend/app/retrieval/reranker.py",
         "backend/app/vectorstores/qdrant_store.py",
         "backend/app/llms/groq_provider.py",
+        "backend/app/llms/chains.py",
         "evals/config.py",
         "evals/retrieval/collect_agentic.py",
     ]

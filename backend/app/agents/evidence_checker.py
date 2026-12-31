@@ -1,9 +1,6 @@
-import asyncio
 import json
-import textwrap
-
 from dataclasses import dataclass
-from typing import Any, Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
    BaseModel,
@@ -17,8 +14,9 @@ from pydantic import (
 from backend.app.core.exceptions import LLMProviderError
 from backend.app.core.logging import get_logger
 from backend.app.llms.base import BaseLLMProvider
+from backend.app.llms.chains import structured_chain
 from backend.app.retrieval import RetrievalResult
-
+from backend.app.retrieval.context import build_source_spans
 
 logger = get_logger(__name__)
 
@@ -198,59 +196,10 @@ class EvidenceChecker:
          )
 
       self.llm_provider = llm_provider
+      self.chain = structured_chain(
+          llm_provider, EVIDENCE_ASSESSMENT_PROMPT, EvidenceResponse, "evidence_assessment",
+      )
       self.max_input_characters = max_input_characters
-
-   @staticmethod
-   def _build_evidence_spans(chunks):
-
-      sources = []
-      span_map = {}
-
-      for chunk in chunks:
-
-         normalized_content = " ".join(
-               chunk.content.split()
-         )
-
-         passages = textwrap.wrap(
-               normalized_content,
-               width=300,
-               break_long_words=False,
-               break_on_hyphens=False,
-         )
-
-         spans = []
-
-         for index, passage in enumerate(
-               passages,
-               start=1,
-         ):
-
-               span_id = f"{chunk.citation_id}.P{index}"
-
-               span_map[span_id] = {
-                  "citation_id": chunk.citation_id,
-                  "span_id": span_id,
-                  "quote": passage,
-               }
-
-               spans.append(
-                  {
-                     "id": span_id,
-                     "text": passage,
-                  }
-               )
-
-         sources.append(
-               {
-                  "citation_id": chunk.citation_id,
-                  "document_id": chunk.document_id,
-                  "filename": chunk.filename,
-                  "spans": spans,
-               }
-         )
-
-      return sources, span_map
 
    @staticmethod
    def _resolve_verdict(
@@ -312,9 +261,7 @@ class EvidenceChecker:
                source="empty_context",
          )
 
-      sources, span_map = self._build_evidence_spans(
-         chunks
-      )
+      sources, span_map = build_source_spans(chunks, width=300)
 
       user_prompt = json.dumps(
          {
@@ -335,13 +282,7 @@ class EvidenceChecker:
 
       try:
 
-         response = await asyncio.to_thread(
-               self.llm_provider.generate_structured,
-               system_prompt=EVIDENCE_ASSESSMENT_PROMPT,
-               user_prompt=user_prompt,
-               schema_name="evidence_assessment",
-               schema=EvidenceResponse.model_json_schema(),
-         )
+         result = await self.chain.ainvoke({"user_prompt": user_prompt})
 
       except LLMProviderError as exc:
          logger.warning(
@@ -351,10 +292,6 @@ class EvidenceChecker:
          )
          return self._fallback()
 
-      try:
-         result = EvidenceResponse.model_validate_json(
-               response
-         )
       except ValidationError as exc:
          logger.warning(
                "evidence_schema_validation_failed",
@@ -369,7 +306,6 @@ class EvidenceChecker:
                      include_input=False,
                   )
                ],
-               response_length=len(response),
          )
          return self._fallback()
 

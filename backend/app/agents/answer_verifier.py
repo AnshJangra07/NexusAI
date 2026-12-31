@@ -1,8 +1,6 @@
 """Diagnostic verification of a generated answer against its cited sources."""
 
-import asyncio
 import json
-import textwrap
 from dataclasses import dataclass
 from typing import Literal
 
@@ -15,6 +13,8 @@ from backend.app.generation.service import (
     CITATION_ID_PATTERN,
 )
 from backend.app.llms.base import BaseLLMProvider
+from backend.app.llms.chains import structured_chain
+from backend.app.retrieval.context import build_source_spans
 
 logger = get_logger(__name__)
 
@@ -109,6 +109,9 @@ class AnswerVerifier:
         if max_input_characters < 1 or not 1 <= max_blocks <= 32:
             raise ValueError("Expected positive input limit and 1-32 answer blocks.")
         self.llm_provider = llm_provider
+        self.chain = structured_chain(
+            llm_provider, ANSWER_VERIFICATION_PROMPT, VerificationResponse, "answer_verification",
+        )
         self.max_input_characters = max_input_characters
         self.max_blocks = max_blocks
 
@@ -167,26 +170,8 @@ class AnswerVerifier:
                 "unknown", "context_limit", "Answer exceeds the verification block limit."
             )
 
-        sources = []
-        span_citations = {}
-        for chunk in answer.sources:
-            spans = []
-            for index, passage in enumerate(textwrap.wrap(
-                " ".join(chunk.content.split()),
-                width=360,
-                break_long_words=False,
-                break_on_hyphens=False,
-            ), 1):
-                span_id = f"{chunk.citation_id}.P{index}"
-                span_citations[span_id] = chunk.citation_id
-                spans.append({"id": span_id, "text": passage})
-            sources.append({
-                "citation_id": chunk.citation_id,
-                "document_id": chunk.document_id,
-                "filename": chunk.filename,
-                "page_number": chunk.page_number,
-                "spans": spans,
-            })
+        sources, span_map = build_source_spans(answer.sources, width=360, include_page=True)
+        span_citations = {sid: span["citation_id"] for sid, span in span_map.items()}
 
         payload = json.dumps({
             "question": answer.query,
@@ -200,14 +185,7 @@ class AnswerVerifier:
             )
 
         try:
-            response = await asyncio.to_thread(
-                self.llm_provider.generate_structured,
-                system_prompt=ANSWER_VERIFICATION_PROMPT,
-                user_prompt=payload,
-                schema_name="answer_verification",
-                schema=VerificationResponse.model_json_schema(),
-            )
-            result = VerificationResponse.model_validate_json(response)
+            result = await self.chain.ainvoke({"user_prompt": payload})
         except ValidationError:
             return self._finish("unknown", "fallback", "Invalid verification response schema.")
         except Exception as exc:

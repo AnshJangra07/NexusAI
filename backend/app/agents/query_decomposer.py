@@ -1,4 +1,3 @@
-import asyncio
 import json
 from dataclasses import dataclass
 from typing import Annotated, Literal
@@ -14,7 +13,7 @@ from pydantic import (
 from backend.app.core.exceptions import LLMProviderError
 from backend.app.core.logging import get_logger
 from backend.app.llms.base import BaseLLMProvider
-
+from backend.app.llms.chains import structured_chain
 
 logger = get_logger(__name__)
 
@@ -97,22 +96,16 @@ class QueryDecomposer:
       llm_provider: BaseLLMProvider,
    ) -> None:
       self.llm_provider = llm_provider
+      self.chain = structured_chain(
+         llm_provider, QUERY_DECOMPOSITION_PROMPT, DecompositionResponse, "query_decomposition", native=False,
+      )
 
    async def decompose(self, query: str) -> QueryPlan:
 
       try:
-         response = await asyncio.to_thread(
-               self.llm_provider.generate,
-               system_prompt=QUERY_DECOMPOSITION_PROMPT,
-               user_prompt=json.dumps(
-                  {"question": query},
-                  ensure_ascii=False,
-               ),
-         )
-
-         result = DecompositionResponse.model_validate_json(
-               response
-         )
+         result = await self.chain.ainvoke({
+            "user_prompt": json.dumps({"question": query}, ensure_ascii=False),
+         })
 
       except (LLMProviderError, ValidationError) as exc:
 

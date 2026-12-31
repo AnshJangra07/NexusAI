@@ -1,4 +1,3 @@
-import asyncio
 import json
 from dataclasses import dataclass
 from typing import Annotated, Literal
@@ -8,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 from backend.app.core.exceptions import LLMProviderError
 from backend.app.core.logging import get_logger
 from backend.app.llms.base import BaseLLMProvider
+from backend.app.llms.chains import structured_chain
 from backend.app.retrieval import RetrievalResult
 
 logger = get_logger(__name__)
@@ -75,6 +75,9 @@ class QueryRefiner:
         max_input_characters: int = 24_000,
     ) -> None:
         self.llm_provider = llm_provider
+        self.chain = structured_chain(
+            llm_provider, QUERY_REFINEMENT_PROMPT, RefinementResponse, "query_refinement",
+        )
         self.max_input_characters = max_input_characters
 
     async def refine(
@@ -106,14 +109,7 @@ class QueryRefiner:
             )
 
         try:
-            response = await asyncio.to_thread(
-                self.llm_provider.generate_structured,
-                system_prompt=QUERY_REFINEMENT_PROMPT,
-                user_prompt=payload,
-                schema_name="query_refinement",
-                schema=RefinementResponse.model_json_schema(),
-            )
-            result = RefinementResponse.model_validate_json(response)
+            result = await self.chain.ainvoke({"user_prompt": payload})
         except (LLMProviderError, ValidationError) as exc:
             logger.warning(
                 "query_refinement_fallback",

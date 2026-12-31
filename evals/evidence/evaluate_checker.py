@@ -251,6 +251,8 @@ def build_fingerprint(
                ROOT / "backend/app/agents/evidence_checker.py"
          ),
 
+         "chain_code_hash": file_hash(ROOT / "backend/app/llms/chains.py"),
+         "context_code_hash": file_hash(ROOT / "backend/app/retrieval/context.py"),
          "provider_code_hash": file_hash(
                ROOT / "backend/app/llms/groq_provider.py"
          ),

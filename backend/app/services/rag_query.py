@@ -1,12 +1,16 @@
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from langchain_core.runnables import RunnableLambda
+
 from backend.app.core.logging import get_logger
-from backend.app.generation import GroundedAnswerService
+from backend.app.generation import GroundedAnswer, GroundedAnswerService
 from backend.app.retrieval import (
+    RetrievalResult,
     RetrievalService,
     RetrievedChunk,
 )
+from backend.app.services.rag_tracing import rag_trace
 
 logger = get_logger(__name__)
 
@@ -42,6 +46,30 @@ class RAGQueryResult:
         return bool(self.sources)
 
 
+def make_rag_result(
+    retrieval: RetrievalResult,
+    generation: GroundedAnswer,
+    *,
+    workflow: Literal["classic", "agentic"],
+    diagnostics: dict[str, Any] | None = None,
+) -> RAGQueryResult:
+    """One REST/evaluation result mapping for both orchestration strategies."""
+    return RAGQueryResult(
+        query=retrieval.query,
+        answer=generation.answer,
+        grounded=generation.grounded,
+        citations=generation.citations,
+        sources=generation.sources,
+        retrieved_chunk_count=len(retrieval.chunks),
+        execution_trace=RAGExecutionTrace(
+            workflow=workflow,
+            retrieved_chunks=retrieval.chunks,
+            generation_context=generation.generation_context,
+            diagnostics={"answer_status": generation.status, **(diagnostics or {})},
+        ),
+    )
+
+
 class RAGQueryService:
     """
     Orchestrates retrieval and grounded answer generation.
@@ -61,6 +89,15 @@ class RAGQueryService:
         self.retrieval_service = retrieval_service
         self.generation_service = generation_service
 
+        async def retrieve(request):
+            return await self.retrieval_service.retrieve(**request)
+
+        async def generate(result):
+            return result, await self.generation_service.generate(retrieval_result=result)
+
+        self.pipeline = (RunnableLambda(retrieve, name="retrieve")
+                         | RunnableLambda(generate, name="generate"))
+
     async def answer(
         self,
         *,
@@ -70,15 +107,11 @@ class RAGQueryService:
     ) -> RAGQueryResult:
         """Answer one question using indexed document evidence."""
 
-        retrieval_result = await self.retrieval_service.retrieve(
-            query=query,
-            k=k,
-            document_id=document_id,
-        )
-
-        generated_answer = await self.generation_service.generate(
-            retrieval_result=retrieval_result,
-        )
+        async with rag_trace():
+            retrieval_result, generated_answer = await self.pipeline.ainvoke(
+                {"query": query, "k": k, "document_id": document_id},
+                config={"run_name": "classic_rag"},
+            )
 
         logger.info(
             "rag_query_completed",
@@ -90,17 +123,4 @@ class RAGQueryService:
             document_id=document_id,
         )
 
-        return RAGQueryResult(
-            query=retrieval_result.query,
-            answer=generated_answer.answer,
-            grounded=generated_answer.grounded,
-            citations=generated_answer.citations,
-            sources=generated_answer.sources,
-            retrieved_chunk_count=len(retrieval_result.chunks),
-            execution_trace=RAGExecutionTrace(
-                workflow="classic",
-                retrieved_chunks=retrieval_result.chunks,
-                generation_context=generated_answer.generation_context,
-                diagnostics={"answer_status": generated_answer.status},
-            ),
-        )
+        return make_rag_result(retrieval_result, generated_answer, workflow="classic")

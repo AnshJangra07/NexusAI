@@ -1,18 +1,18 @@
 from time import perf_counter
 
+from backend.app.agents.answer_verifier import AnswerVerifier
+from backend.app.agents.context_optimizer import ContextOptimizer
+from backend.app.agents.evidence_checker import EvidenceChecker
 from backend.app.agents.graph import build_rag_graph
-from backend.app.agents.state import AgentState, RAGInput
-from backend.app.generation import GroundedAnswerService
-from backend.app.core.logging import get_logger
-from backend.app.retrieval import RetrievalService
-from backend.app.services.rag_query import RAGExecutionTrace, RAGQueryResult
 from backend.app.agents.query_analyzer import QueryAnalyzer
 from backend.app.agents.query_decomposer import QueryDecomposer
-from backend.app.agents.evidence_checker import EvidenceChecker
 from backend.app.agents.query_refiner import QueryRefiner
-from backend.app.agents.context_optimizer import ContextOptimizer
-from backend.app.agents.answer_verifier import AnswerVerifier
-
+from backend.app.agents.state import AgentState, RAGInput
+from backend.app.core.logging import get_logger
+from backend.app.generation import GroundedAnswerService
+from backend.app.retrieval import RetrievalService
+from backend.app.services.rag_query import RAGQueryResult, make_rag_result
+from backend.app.services.rag_tracing import rag_trace
 
 logger = get_logger(__name__)
 
@@ -61,9 +61,10 @@ class AgenticRAGService:
          "document_id": document_id,
       }
 
-      final_state = await self.graph.ainvoke(
-         initial_state,
-      )
+      async with rag_trace():
+         final_state = await self.graph.ainvoke(
+            initial_state, config={"run_name": "agentic_rag"},
+         )
 
       retrieval_result = final_state["retrieval_result"]
       generated_answer = final_state["generated_answer"]
@@ -107,35 +108,22 @@ class AgenticRAGService:
       retrieval_result = final_state["retrieval_result"]
       generated_answer = final_state["generated_answer"]
 
-      return RAGQueryResult(
-         query=retrieval_result.query,
-         answer=generated_answer.answer,
-         grounded=generated_answer.grounded,
-         citations=generated_answer.citations,
-         sources=generated_answer.sources,
-         retrieved_chunk_count=len(
-               retrieval_result.chunks
-         ),
-         execution_trace=RAGExecutionTrace(
-            workflow="agentic",
-            retrieved_chunks=retrieval_result.chunks,
-            generation_context=generated_answer.generation_context,
-            diagnostics={
-               "answer_status": generated_answer.status,
-               "route": final_state["query_analysis"].route,
-               "route_source": final_state["query_analysis"].source,
-               "plan_source": final_state.get("retrieval_plan_source"),
-               "retrieval_queries": final_state.get("retrieval_queries", (retrieval_result.query,)),
-               "retry_attempts": final_state.get("retry_attempts", 0),
-               "retry_status": final_state.get("retry_status"),
-               "verification_status": (
-                  final_state["answer_verification"].status
-                  if "answer_verification" in final_state else "disabled"
-               ),
-               "evidence_status": (
-                  final_state["evidence_assessment"].status
-                  if "evidence_assessment" in final_state else "disabled"
-               ),
-            },
-         ),
+      return make_rag_result(
+         retrieval_result, generated_answer, workflow="agentic",
+         diagnostics={
+            "route": final_state["query_analysis"].route,
+            "route_source": final_state["query_analysis"].source,
+            "plan_source": final_state.get("retrieval_plan_source"),
+            "retrieval_queries": final_state.get("retrieval_queries", (retrieval_result.query,)),
+            "retry_attempts": final_state.get("retry_attempts", 0),
+            "retry_status": final_state.get("retry_status"),
+            "verification_status": (
+               final_state["answer_verification"].status
+               if "answer_verification" in final_state else "disabled"
+            ),
+            "evidence_status": (
+               final_state["evidence_assessment"].status
+               if "evidence_assessment" in final_state else "disabled"
+            ),
+         },
       )
