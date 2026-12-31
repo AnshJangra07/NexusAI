@@ -1,0 +1,28 @@
+{
+  "release": "v1.0.0",
+  "seed": 42,
+  "documents_per_new_source": 1000,
+  "chunk_size": 1500,
+  "chunk_overlap": 200,
+  "dataset_sha256": "6ece44884b3cbe37ffa2676f8870f0ef1e4f8941854bac77634ff34666026b7e",
+  "old_chunks_sha256": "43fc28e752e297ee51e13ea72d7fa256a9fd7c9b8a37def27aa4e8a2de257dc3",
+  "new_chunks_sha256": "40b5d6cc6fd2b19fa3202cc2fec67946bad15c5c397c3c09496346b3a8f8a67d",
+  "schema_version": 1,
+  "organization_id": "eval-org",
+  "user_id": "eval-user",
+  "knowledge_base_id": "erb-multisource-2ab3d238e5d30faf",
+  "collection": "nexus_418bc7ff6a82c4c39683ca2a02d01ebb",
+  "embedding_model": "BAAI/bge-m3",
+  "dimension": 1024,
+  "point_count": 19877,
+  "document_counts": {
+    "confluence": 1144,
+    "github": 1000,
+    "jira": 1000
+  },
+  "answerable": 178,
+  "unanswerable": 20,
+  "duplicate_archive_entries": 2,
+  "additional_document_versions": 1,
+  "sampled_not_full_benchmark": true
+}

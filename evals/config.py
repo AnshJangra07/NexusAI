@@ -1,5 +1,7 @@
 import atexit
 
+from evals.corpus import active_corpus
+
 from backend.app.core.config import settings
 from backend.app.embeddings.factory import get_embedding_provider
 from backend.app.retrieval.factory import get_retrieval_service
@@ -22,6 +24,13 @@ KNOWLEDGE_BASE_ID = "erb-1132-42-BAAI-bge-m3-1500-200"
 
 EXPECTED_EMBEDDING_MODEL = "BAAI/bge-m3"
 
+_CORPUS = active_corpus()
+if _CORPUS is not None:
+   EXPECTED_COLLECTION = _CORPUS["collection"]
+   EXPECTED_POINT_COUNT = _CORPUS["point_count"]
+   KNOWLEDGE_BASE_ID = _CORPUS["knowledge_base_id"]
+
+
 def build_read_only_retrieval_service():
    """
    Build the existing retrieval pipeline after verifying
@@ -33,6 +42,9 @@ def build_read_only_retrieval_service():
       raise RuntimeError(
          "Expected Hugging Face embedding provider."
       )
+
+   if _CORPUS is not None and settings.qdrant_retrieval_mode != "hybrid":
+      raise RuntimeError("Multisource evaluation requires QDRANT_RETRIEVAL_MODE=hybrid.")
 
    embedding_provider = get_embedding_provider()
 
@@ -108,6 +120,8 @@ def build_read_only_retrieval_service():
       expected_collection,
       hybrid=store.uses_hybrid_collection,
    )
+   if _CORPUS is not None and store._dimension != _CORPUS["dimension"]:
+      raise RuntimeError("Multisource collection dimension mismatch.")
    store._collection_ready = True
 
    retrieval_service = get_retrieval_service(vector_store=store)

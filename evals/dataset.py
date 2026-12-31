@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from evals.corpus import active_corpus
 from evals.models import GoldenQuestion
 
 
@@ -10,6 +11,11 @@ DATASET_PATH = (
    / "data"
    / "questions.jsonl"
 )
+
+
+_CORPUS = active_corpus()
+if _CORPUS is not None:
+   DATASET_PATH = _CORPUS["dataset_path"]
 
 
 def load_dataset(
