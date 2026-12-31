@@ -1,6 +1,7 @@
 from typing import Literal, NotRequired, TypedDict
 
 from backend.app.agents.query_analyzer import QueryAnalysis
+from backend.app.agents.answer_verifier import AnswerVerification
 from backend.app.agents.context_optimizer import ContextOptimizationResult
 from backend.app.agents.query_refiner import QueryRefinement
 from backend.app.generation import GroundedAnswer
@@ -41,3 +42,4 @@ class AgentState(RAGInput):
    retry_refinement: NotRequired[QueryRefinement]
    retry_queries: NotRequired[tuple[str, ...]]
    context_optimization: NotRequired[ContextOptimizationResult]
+   answer_verification: NotRequired[AnswerVerification]

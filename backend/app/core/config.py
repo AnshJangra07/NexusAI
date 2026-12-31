@@ -300,6 +300,18 @@ class Settings(BaseSettings):
     )
 
     # ===========================================================
+    # RAG orchestration. Classic remains the production default.
+    rag_workflow: Literal["classic", "agentic"] = "classic"
+    rag_generation_max_context_characters: int = Field(default=24_000, ge=1, le=200_000)
+    rag_agentic_query_routing_enabled: bool = True
+    rag_agentic_context_optimizer_enabled: bool = True
+    rag_agentic_context_max_characters: int = Field(default=16_000, ge=1, le=200_000)
+    # Experimental nodes are independently opt-in. Retry is empty-context only.
+    rag_agentic_empty_retry_enabled: bool = False
+    rag_agentic_evidence_checker_enabled: bool = False
+    rag_agentic_answer_verifier_enabled: bool = False
+
+    # ===========================================================
     # Authentication / JWT configuration
     auth_jwt_secret_key: SecretStr
     auth_jwt_algorithm: str = "HS256"

@@ -39,9 +39,6 @@ from backend.app.core.exceptions import (
 from backend.app.database.repositories import (
     DocumentRepository,
 )
-from backend.app.generation import (
-    GroundedAnswerService,
-)
 from backend.app.ingestion.loaders.pdf_loader import (
     PDFDocumentLoader,
 )
@@ -61,9 +58,7 @@ from backend.app.retrieval.factory import get_retrieval_service
 from backend.app.services.document_ingestion import (
     DocumentIngestionService,
 )
-from backend.app.services.rag_query import (
-    RAGQueryService,
-)
+from backend.app.services.rag_factory import get_rag_query_service
 from backend.app.vectorstores.factory import (
     get_vector_store,
 )
@@ -222,14 +217,9 @@ async def rag_query(
 
     retrieval_service = get_retrieval_service(vector_store=vector_store)
 
-    generation_service = GroundedAnswerService(
-        llm_provider=(llm_provider),
-        max_context_characters=(24_000),
-    )
-
-    rag_service = RAGQueryService(
-        retrieval_service=(retrieval_service),
-        generation_service=(generation_service),
+    rag_service = get_rag_query_service(
+        retrieval_service=retrieval_service,
+        llm_provider=llm_provider,
     )
 
     result = await rag_service.answer(

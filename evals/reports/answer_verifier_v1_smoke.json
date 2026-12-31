@@ -1,0 +1,66 @@
+{
+  "diagnostic": true,
+  "dataset": "controlled_synthetic_cases_v1",
+  "provider": "GroqLLMProvider",
+  "model": "openai/gpt-oss-120b",
+  "summary": {
+    "questions": 2,
+    "exact_matches": 2,
+    "unknown_count": 0,
+    "false_verification_rate": 0.0,
+    "supported_acceptance_rate": 1.0,
+    "mean_latency_ms": 947.0971499977168
+  },
+  "results": [
+    {
+      "case": "supported",
+      "question": "How long is contractor access valid?",
+      "answer": "Contractor access expires after 30 days. [S1]",
+      "expected": "verified",
+      "verification": {
+        "status": "verified",
+        "source": "llm",
+        "reason": "All factual blocks were judged supported.",
+        "findings": [
+          {
+            "block_id": "B1",
+            "verdict": "supported",
+            "evidence_citations": [
+              "S1"
+            ],
+            "evidence_span_ids": [
+              "S1.P1"
+            ],
+            "reason": "The claim directly matches the source span stating contractor access expires after 30 days."
+          }
+        ]
+      },
+      "latency_ms": 1066.3088999972388
+    },
+    {
+      "case": "wrong_number",
+      "question": "How long is contractor access valid?",
+      "answer": "Contractor access expires after 60 days. [S1]",
+      "expected": "unsupported",
+      "verification": {
+        "status": "unsupported",
+        "source": "llm",
+        "reason": "At least one block is unsupported.",
+        "findings": [
+          {
+            "block_id": "B1",
+            "verdict": "unsupported",
+            "evidence_citations": [
+              "S1"
+            ],
+            "evidence_span_ids": [
+              "S1.P1"
+            ],
+            "reason": "The answer states 60 days, but the cited source says 30 days."
+          }
+        ]
+      },
+      "latency_ms": 827.8853999981948
+    }
+  ]
+}

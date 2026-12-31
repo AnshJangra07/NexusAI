@@ -11,6 +11,7 @@ from backend.app.agents.query_decomposer import QueryDecomposer
 from backend.app.agents.evidence_checker import EvidenceChecker
 from backend.app.agents.query_refiner import QueryRefiner
 from backend.app.agents.context_optimizer import ContextOptimizer
+from backend.app.agents.answer_verifier import AnswerVerifier
 from backend.app.core.exceptions import RetrievalError, VectorStoreError
 from backend.app.core.logging import get_logger
 from backend.app.retrieval import RetrievalResult
@@ -27,7 +28,10 @@ def build_rag_graph(
    evidence_checker: EvidenceChecker | None = None,
    query_refiner: QueryRefiner | None = None,
    context_optimizer: ContextOptimizer | None = None,
+   answer_verifier: AnswerVerifier | None = None,
 ):
+   if answer_verifier is not None and generation_service is None:
+      raise ValueError("Answer verification requires a generation service.")
 
    async def analyze_node(state: AgentState) -> dict:
 
@@ -222,6 +226,18 @@ def build_rag_graph(
       }
 
 
+   async def verify_answer_node(state: AgentState) -> dict:
+      assert answer_verifier is not None
+
+      verification = await answer_verifier.verify(
+         state["generated_answer"]
+      )
+
+      # Diagnostic only: keep generated_answer unchanged. A verifier failure
+      # never turns an existing response into an automatic retry or refusal.
+      return {"answer_verification": verification}
+
+
    builder = StateGraph(
       AgentState,
       input_schema=RAGInput,
@@ -308,6 +324,11 @@ def build_rag_graph(
       )
 
    if generation_service is not None:
-      builder.add_edge("generate", END)
+      if answer_verifier is not None:
+         builder.add_node("verify_answer", verify_answer_node)
+         builder.add_edge("generate", "verify_answer")
+         builder.add_edge("verify_answer", END)
+      else:
+         builder.add_edge("generate", END)
 
    return builder.compile()
