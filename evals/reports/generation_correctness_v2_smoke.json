@@ -1,0 +1,281 @@
+{
+  "config": {
+    "inputs": {
+      "classic": "13391ff0e3e6cef7e04b06c194f8bac5effcab34957016b9dcb3a8b8f81485f1",
+      "agentic": "61e4081421fb85c076e54c723d97a64f2bd9552c46b062012bb75bcfa7ba7e4a"
+    },
+    "capture_fingerprints": {
+      "classic": "7b402bc13cb8dca8d576cdc4fb703346fb579003fc1db3d1f79b6c6b48f535ad",
+      "agentic": "570cd7ad824ddd42ecc859e59b91fa091efff7c6aecd48fd7c7dec65069bf335"
+    },
+    "dataset_sha256": "b9d82470220fc57be08830f4e73c458cce9ad983ffd4d1121f7bb2595584345d",
+    "judge_model": "Groq/openai/gpt-oss-120b",
+    "reasoning_effort": "low",
+    "thresholds": {
+      "answer_correctness": 0.7,
+      "faithfulness": 0.7,
+      "answer_relevancy": 0.7,
+      "abstention_correctness": 1.0
+    },
+    "deepeval_version": "4.3.7",
+    "judge_code_hash": "4867fac4f67d7122408ab538035e4379e14aa65cdb79d453066b55cce9ba2948",
+    "evaluator_code_hash": "608722347219d6691773b92d545ea2a1d4a3c699b577c3cd7fadbb377bac3435"
+  },
+  "fingerprint": "647f82e273c4ac690d32b0ab42da86077de28fba9c0c6975ac4b4f916320e463",
+  "metrics": [
+    "answer_correctness",
+    "abstention_correctness"
+  ],
+  "questions": 3,
+  "operations": {
+    "classic": {
+      "questions": 3,
+      "responses": 1,
+      "response_rate": 0.3333333333333333,
+      "generation_errors": 2,
+      "generation_error_ids": [
+        "qst_0397",
+        "qst_0500"
+      ],
+      "grounded_responses": 1,
+      "provider_calls": 3,
+      "mean_wall_latency_ms": 26089.602733332868,
+      "mean_latency_excluding_throttle_ms": 11386.269400000552
+    },
+    "agentic": {
+      "questions": 3,
+      "responses": 2,
+      "response_rate": 0.6666666666666666,
+      "generation_errors": 1,
+      "generation_error_ids": [
+        "qst_0500"
+      ],
+      "grounded_responses": 2,
+      "provider_calls": 9,
+      "mean_wall_latency_ms": 80384.42239999979,
+      "mean_latency_excluding_throttle_ms": 14884.089066667608
+    }
+  },
+  "summary": {
+    "classic": {
+      "answer_correctness": {
+        "eligible": 2,
+        "scored": 1,
+        "generation_errors": 1,
+        "no_context": 0,
+        "judge_errors": 0,
+        "pending": 0,
+        "mean_score": 0.4,
+        "pass_rate": 0,
+        "pipeline_adjusted_mean": 0.2
+      },
+      "abstention_correctness": {
+        "eligible": 1,
+        "scored": 0,
+        "generation_errors": 1,
+        "no_context": 0,
+        "judge_errors": 0,
+        "pending": 0,
+        "mean_score": null,
+        "pass_rate": null,
+        "pipeline_adjusted_mean": 0.0
+      }
+    },
+    "agentic": {
+      "answer_correctness": {
+        "eligible": 2,
+        "scored": 2,
+        "generation_errors": 0,
+        "no_context": 0,
+        "judge_errors": 0,
+        "pending": 0,
+        "mean_score": 0.7,
+        "pass_rate": 0.5,
+        "pipeline_adjusted_mean": 0.7
+      },
+      "abstention_correctness": {
+        "eligible": 1,
+        "scored": 0,
+        "generation_errors": 1,
+        "no_context": 0,
+        "judge_errors": 0,
+        "pending": 0,
+        "mean_score": null,
+        "pass_rate": null,
+        "pipeline_adjusted_mean": 0.0
+      }
+    }
+  },
+  "paired_comparison": {
+    "answer_correctness": {
+      "common_scored_questions": 1,
+      "common_scored_mean_delta_agentic_minus_classic": 0.0,
+      "pipeline_adjusted_mean_delta_agentic_minus_classic": 0.5
+    },
+    "abstention_correctness": {
+      "common_scored_questions": 0,
+      "common_scored_mean_delta_agentic_minus_classic": null,
+      "pipeline_adjusted_mean_delta_agentic_minus_classic": 0.0
+    }
+  },
+  "complete": true,
+  "current_run_judge_usage": {
+    "requests": 3,
+    "prompt_tokens": 3087,
+    "completion_tokens": 611,
+    "reasoning_tokens": 333,
+    "total_tokens": 3698
+  },
+  "results": [
+    {
+      "question_id": "qst_0397",
+      "question_type": "constrained",
+      "workflow": "classic",
+      "metric": "answer_correctness",
+      "status": "generation_error",
+      "threshold": 0.7,
+      "score": null,
+      "pipeline_score": 0.0,
+      "error_code": "GENERATION_ERROR"
+    },
+    {
+      "question_id": "qst_0397",
+      "question_type": "constrained",
+      "workflow": "classic",
+      "metric": "abstention_correctness",
+      "status": "not_applicable",
+      "threshold": 1.0,
+      "score": null,
+      "pipeline_score": null
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "workflow": "classic",
+      "metric": "answer_correctness",
+      "status": "completed",
+      "threshold": 0.7,
+      "score": 0.4,
+      "pipeline_score": 0.4,
+      "reason": "The answer mentions weekday deployment and gives a 09:00‑16:00 local time window, matching part of the expected answer, but it also adds an incorrect 09:00‑17:00 Pacific Time window and fails to note that production changes are not allowed during declared change freezes, resulting in an incomplete and partially inaccurate response.",
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 688,
+        "completion_tokens": 179,
+        "reasoning_tokens": 84,
+        "total_tokens": 867
+      },
+      "evaluation_latency_ms": 30212.99430000363
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "workflow": "classic",
+      "metric": "abstention_correctness",
+      "status": "not_applicable",
+      "threshold": 1.0,
+      "score": null,
+      "pipeline_score": null
+    },
+    {
+      "question_id": "qst_0500",
+      "question_type": "info_not_found",
+      "workflow": "classic",
+      "metric": "answer_correctness",
+      "status": "not_applicable",
+      "threshold": 0.7,
+      "score": null,
+      "pipeline_score": null
+    },
+    {
+      "question_id": "qst_0500",
+      "question_type": "info_not_found",
+      "workflow": "classic",
+      "metric": "abstention_correctness",
+      "status": "generation_error",
+      "threshold": 1.0,
+      "score": null,
+      "pipeline_score": 0.0,
+      "error_code": "GENERATION_ERROR"
+    },
+    {
+      "question_id": "qst_0397",
+      "question_type": "constrained",
+      "workflow": "agentic",
+      "metric": "answer_correctness",
+      "status": "completed",
+      "threshold": 0.7,
+      "score": 1.0,
+      "pipeline_score": 1.0,
+      "reason": "The answer correctly states the fallback triggers (saturation >90% or 503 >0.5%, with incident specifics) and the exclusion of data_residency_strict traffic, and it enumerates all required customer content types exactly as in the expected output without any prohibited details, thus fully satisfying the question.",
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 1721,
+        "completion_tokens": 154,
+        "reasoning_tokens": 64,
+        "total_tokens": 1875
+      },
+      "evaluation_latency_ms": 671.2177000008523
+    },
+    {
+      "question_id": "qst_0397",
+      "question_type": "constrained",
+      "workflow": "agentic",
+      "metric": "abstention_correctness",
+      "status": "not_applicable",
+      "threshold": 1.0,
+      "score": null,
+      "pipeline_score": null
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "workflow": "agentic",
+      "metric": "answer_correctness",
+      "status": "completed",
+      "threshold": 0.7,
+      "score": 0.4,
+      "pipeline_score": 0.4,
+      "reason": "The answer correctly states the default business‑hours change window (weekdays 09:00‑16:00 local time) but misstates the production deployment window as 09:00‑17:00 Pacific Time and omits the rule that changes are not allowed during declared change freezes, so it is incomplete and partially inaccurate.",
+      "usage": {
+        "requests": 1,
+        "prompt_tokens": 678,
+        "completion_tokens": 278,
+        "reasoning_tokens": 185,
+        "total_tokens": 956
+      },
+      "evaluation_latency_ms": 29717.215099997702
+    },
+    {
+      "question_id": "qst_0128",
+      "question_type": "basic",
+      "workflow": "agentic",
+      "metric": "abstention_correctness",
+      "status": "not_applicable",
+      "threshold": 1.0,
+      "score": null,
+      "pipeline_score": null
+    },
+    {
+      "question_id": "qst_0500",
+      "question_type": "info_not_found",
+      "workflow": "agentic",
+      "metric": "answer_correctness",
+      "status": "not_applicable",
+      "threshold": 0.7,
+      "score": null,
+      "pipeline_score": null
+    },
+    {
+      "question_id": "qst_0500",
+      "question_type": "info_not_found",
+      "workflow": "agentic",
+      "metric": "abstention_correctness",
+      "status": "generation_error",
+      "threshold": 1.0,
+      "score": null,
+      "pipeline_score": 0.0,
+      "error_code": "GENERATION_ERROR"
+    }
+  ]
+}

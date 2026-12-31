@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from collections.abc import AsyncIterator, Iterator, Sequence
 from pathlib import Path
 from types import SimpleNamespace
@@ -77,6 +79,14 @@ class FakeLLMProvider:
     ) -> str:
         self.calls.append((system_prompt, user_prompt))
         return self.answer
+
+    def generate_structured(self, *, system_prompt, user_prompt, schema_name, schema):
+        answer = self.generate(system_prompt=system_prompt, user_prompt=user_prompt)
+        if schema_name != "grounded_answer":
+            return answer
+        # Existing endpoint fixtures keep specifying plain cited answer text.
+        citations = list(dict.fromkeys(re.findall(r"S\d+", answer)))
+        return json.dumps({"status": "answered", "answer": answer, "citations": citations})
 
 
 class InMemoryVectorStore:

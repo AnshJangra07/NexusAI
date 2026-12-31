@@ -36,13 +36,14 @@ def test_rag_endpoint_workflow_preserves_scope_and_response(
     store_factory = Mock(return_value=in_memory_vector_store)
     monkeypatch.setattr(routes, "get_vector_store", store_factory)
     provider = Mock()
-    provider.generate.side_effect = (
-        ['{"route":"direct"}', "Access expires after 30 days. [S1]"]
-        if workflow == "agentic" else ["Access expires after 30 days. [S1]"]
-    )
-    provider.generate_structured.return_value = (
+    provider.generate.return_value = '{"route":"direct"}'
+    generated = '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}'
+    verdict = (
         '{"findings":[{"block_id":"B1","verdict":"unsupported",'
         '"evidence_span_ids":["S1.P1"],"reason":"Deliberate diagnostic verdict."}]}'
+    )
+    provider.generate_structured.side_effect = (
+        [generated, verdict] if workflow == "agentic" else [generated]
     )
     app.dependency_overrides[get_llm_provider_dependency] = lambda: provider
 
@@ -78,12 +79,13 @@ def test_rag_endpoint_workflow_preserves_scope_and_response(
     assert in_memory_vector_store.last_document_id == "doc-1"
     assert in_memory_vector_store.last_k == 2
     if workflow == "classic":
-        provider.generate.assert_called_once()
-        provider.generate_structured.assert_not_called()
-    else:
-        assert provider.generate.call_count == 2
+        provider.generate.assert_not_called()
         provider.generate_structured.assert_called_once()
-        assert "90 days" not in provider.generate_structured.call_args.kwargs["user_prompt"]
+    else:
+        provider.generate.assert_called_once()
+        assert provider.generate_structured.call_count == 2
+    for invocation in provider.generate_structured.call_args_list:
+        assert "90 days" not in invocation.kwargs["user_prompt"]
 
 
 @pytest.mark.parametrize("workflow", ["classic", "agentic"])

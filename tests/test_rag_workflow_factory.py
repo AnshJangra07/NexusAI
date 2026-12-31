@@ -18,7 +18,7 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         ]
         self.retrieval = RetrievalService(vector_store=self.store)
         self.provider = Mock()
-        self.provider.generate.return_value = "Access expires after 30 days. [S1]"
+        self.provider.generate_structured.return_value = '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}'
 
     def config(self, **overrides):
         return settings.model_copy(update={
@@ -65,8 +65,8 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         self.store.similarity_search.assert_called_once_with(
             "When does access expire?", k=5, document_id="doc-1"
         )
-        self.provider.generate.assert_called_once()
-        self.provider.generate_structured.assert_not_called()
+        self.provider.generate.assert_not_called()
+        self.provider.generate_structured.assert_called_once()
 
     def test_generation_budget_passes_through_to_classic(self):
         service = self.service(rag_generation_max_context_characters=1234)
@@ -78,7 +78,6 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         self.provider.generate.side_effect = [
             '{"route":"complex"}',
             '{"subqueries":["Hosted access expiry","Private access expiry"]}',
-            "Access expires after 30 days. [S1]",
         ]
         service = self.service(rag_workflow="agentic")
         self.assertIsInstance(service, AgenticRAGService)
@@ -95,7 +94,8 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(state["context_optimization"].result.chunks[0].citation_id, "S1")
         self.assertNotIn("evidence_assessment", state)
         self.assertNotIn("answer_verification", state)
-        self.provider.generate_structured.assert_not_called()
+        self.assertEqual(self.provider.generate.call_count, 2)
+        self.provider.generate_structured.assert_called_once()
 
     async def test_routing_and_optimization_can_be_disabled(self):
         service = self.service(
@@ -106,13 +106,15 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         state = await service.run_workflow(query="When does access expire?")
         self.assertEqual(state["query_analysis"].source, "disabled")
         self.assertNotIn("context_optimization", state)
-        self.provider.generate.assert_called_once()
+        self.provider.generate.assert_not_called()
+        self.provider.generate_structured.assert_called_once()
 
     async def test_verifier_is_independent_and_diagnostic(self):
-        self.provider.generate_structured.return_value = (
+        self.provider.generate_structured.side_effect = [
+            '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}',
             '{"findings":[{"block_id":"B1","verdict":"unsupported",'
-            '"evidence_span_ids":["S1.P1"],"reason":"Fixture verdict."}]}'
-        )
+            '"evidence_span_ids":["S1.P1"],"reason":"Fixture verdict."}]}',
+        ]
         service = self.service(
             rag_workflow="agentic",
             rag_agentic_query_routing_enabled=False,
@@ -122,5 +124,5 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(state["answer_verification"].status, "unsupported")
         self.assertTrue(state["generated_answer"].grounded)
         self.assertNotIn("evidence_assessment", state)
-        self.provider.generate.assert_called_once()
-        self.provider.generate_structured.assert_called_once()
+        self.provider.generate.assert_not_called()
+        self.assertEqual(self.provider.generate_structured.call_count, 2)

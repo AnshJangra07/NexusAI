@@ -27,8 +27,8 @@ def build_services(documents):
 
     llm_provider = Mock()
 
-    llm_provider.generate.return_value = (
-        "Contractor access expires after 30 days. [S1]"
+    llm_provider.generate_structured.return_value = (
+        '{"status":"answered","answer":"Contractor access expires after 30 days. [S1]","citations":["S1"]}'
     )
 
     retrieval_service = RetrievalService(
@@ -115,7 +115,7 @@ async def test_agentic_handles_empty_context():
     assert result.retrieved_chunk_count == 0
     assert result.citations == ()
 
-    llm.generate.assert_not_called()
+    llm.generate_structured.assert_not_called()
 
 
 @pytest.mark.asyncio

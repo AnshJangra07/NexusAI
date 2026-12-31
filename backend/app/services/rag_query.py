@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
 from backend.app.core.logging import get_logger
 from backend.app.generation import GroundedAnswerService
@@ -11,6 +12,16 @@ logger = get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
+class RAGExecutionTrace:
+    """Internal evaluation data; not serialized by the public API endpoint."""
+
+    workflow: Literal["classic", "agentic"]
+    retrieved_chunks: tuple[RetrievedChunk, ...]
+    generation_context: tuple[RetrievedChunk, ...]
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class RAGQueryResult:
     """Final output of one retrieval-grounded question."""
 
@@ -20,6 +31,9 @@ class RAGQueryResult:
     citations: tuple[str, ...]
     sources: tuple[RetrievedChunk, ...]
     retrieved_chunk_count: int
+    execution_trace: RAGExecutionTrace | None = field(
+        default=None, repr=False, compare=False
+    )
 
     @property
     def has_sources(self) -> bool:
@@ -83,4 +97,10 @@ class RAGQueryService:
             citations=generated_answer.citations,
             sources=generated_answer.sources,
             retrieved_chunk_count=len(retrieval_result.chunks),
+            execution_trace=RAGExecutionTrace(
+                workflow="classic",
+                retrieved_chunks=retrieval_result.chunks,
+                generation_context=generated_answer.generation_context,
+                diagnostics={"answer_status": generated_answer.status},
+            ),
         )

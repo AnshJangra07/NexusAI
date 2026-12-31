@@ -1,7 +1,9 @@
 import asyncio
 import re
-from dataclasses import dataclass, replace
-from typing import Protocol
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from backend.app.core.exceptions import (
     AppError,
@@ -28,16 +30,36 @@ CITATION_GROUP_PATTERN = re.compile(r"\[\s*((?:S\d+\s*,\s*)*S\d+)\s*\]")
 CITATION_ID_PATTERN = re.compile(r"S\d+")
 
 
-class LLMProviderProtocol(Protocol):
-    """Language-model operation required by the generation service."""
+AnswerStatus = Literal["answered", "partial", "insufficient_evidence"]
 
-    def generate(
+ABSTENTION_MESSAGE = (
+    "I do not have enough information in the indexed "
+    "documents to answer this question."
+)
+
+
+class GenerationResponse(BaseModel):
+    """Wire contract for the model, not the public REST response."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    status: AnswerStatus
+    answer: str
+    citations: list[str]
+
+
+class LLMProviderProtocol(Protocol):
+    """Structured generation operation required by the service."""
+
+    def generate_structured(
         self,
         *,
         system_prompt: str,
         user_prompt: str,
+        schema_name: str,
+        schema: dict[str, Any],
     ) -> str:
-        """Generate one text response."""
+        """Generate a JSON response; the service validates it locally."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +71,14 @@ class GroundedAnswer:
     citations: tuple[str, ...]
     sources: tuple[RetrievedChunk, ...]
     grounded: bool
+    # Exact source excerpts supplied to generation (including uncited ones).
+    # Internal only, excluded from equality/repr and the public API schema.
+    generation_context: tuple[RetrievedChunk, ...] = field(
+        default=(), repr=False, compare=False
+    )
+    # Legacy manually created instances need not specify a status.
+    # Every result from this service sets one explicitly.
+    status: AnswerStatus | None = None
 
     @property
     def has_citations(self) -> bool:
@@ -91,30 +121,12 @@ class GroundedAnswerService:
         """
 
         if not retrieval_result.has_context:
-            return GroundedAnswer(
-                query=retrieval_result.query,
-                answer=(
-                    "I do not have enough information in the indexed "
-                    "documents to answer this question."
-                ),
-                citations=(),
-                sources=(),
-                grounded=False,
-            )
+            return self._abstain(retrieval_result.query, ())
 
         selected_chunks = self._select_chunks(retrieval_result.chunks)
 
         if not selected_chunks:
-            return GroundedAnswer(
-                query=retrieval_result.query,
-                answer=(
-                    "I do not have enough information in the indexed "
-                    "documents to answer this question."
-                ),
-                citations=(),
-                sources=(),
-                grounded=False,
-            )
+            return self._abstain(retrieval_result.query, ())
 
         context = self._build_context(selected_chunks)
 
@@ -125,9 +137,11 @@ class GroundedAnswerService:
 
         try:
             raw_answer = await asyncio.to_thread(
-                self.llm_provider.generate,
+                self.llm_provider.generate_structured,
                 system_prompt=GROUNDING_SYSTEM_PROMPT,
                 user_prompt=user_prompt,
+                schema_name="grounded_answer",
+                schema=GenerationResponse.model_json_schema(),
             )
         except AppError:
             raise
@@ -146,19 +160,33 @@ class GroundedAnswerService:
                 }
             ) from None
 
-        answer = self._normalize_answer(raw_answer)
+        try:
+            response = GenerationResponse.model_validate_json(raw_answer)
+        except (ValidationError, TypeError, ValueError):
+            raise GenerationError(
+                message="The language model returned an invalid structured answer."
+            ) from None
 
+        # An abstention is an explicit model decision, not a fallback for a
+        # malformed answer or missing citations. Never expose model text as
+        # uncited factual content in the abstention branch.
+        if response.status == "insufficient_evidence":
+            if response.answer.strip() or response.citations:
+                raise GenerationError(
+                    message="An insufficient-evidence response must have empty answer and citations."
+                )
+            return self._abstain(retrieval_result.query, selected_chunks)
+
+        answer = self._normalize_answer(response.answer)
         citation_ids = self._extract_citations(answer)
-
         available_sources = {chunk.citation_id: chunk for chunk in selected_chunks}
 
-        invalid_citations = [
-            citation_id for citation_id in citation_ids if citation_id not in available_sources
-        ]
-
+        invalid_citations = sorted(
+            (set(citation_ids) | set(response.citations)) - available_sources.keys()
+        )
         if invalid_citations:
             raise GenerationError(
-                message=("The language model returned one or more unsupported citations."),
+                message="The language model returned one or more unsupported citations.",
                 details={
                     "invalid_citations": invalid_citations,
                     "available_citations": sorted(available_sources.keys()),
@@ -167,11 +195,22 @@ class GroundedAnswerService:
 
         if not citation_ids:
             raise GenerationError(
-                message=("The language model returned an answer without source citations."),
-                details={
-                    "available_citations": sorted(available_sources.keys()),
-                },
+                message="The language model returned an answer without source citations.",
+                details={"available_citations": sorted(available_sources.keys())},
             )
+
+        if (
+            len(response.citations) != len(set(response.citations))
+            or set(response.citations) != set(citation_ids)
+        ):
+            raise GenerationError(
+                message="The language model returned inconsistent inline and declared citations."
+            )
+
+        if response.status == "partial":
+            # Explicitly show the limitation in the existing answer-only API
+            # even if a model forgets to state its partial status in prose.
+            answer += "\n\nThe available documents do not fully answer this question."
 
         used_sources = tuple(available_sources[citation_id] for citation_id in citation_ids)
 
@@ -181,6 +220,7 @@ class GroundedAnswerService:
             available_source_count=len(selected_chunks),
             used_source_count=len(used_sources),
             citation_count=len(citation_ids),
+            answer_status=response.status,
         )
 
         return GroundedAnswer(
@@ -189,6 +229,27 @@ class GroundedAnswerService:
             citations=tuple(citation_ids),
             sources=used_sources,
             grounded=True,
+            generation_context=selected_chunks,
+            status=response.status,
+        )
+
+    @staticmethod
+    def _abstain(
+        query: str, selected_chunks: tuple[RetrievedChunk, ...]
+    ) -> GroundedAnswer:
+        logger.info(
+            "grounded_answer_abstained",
+            query_length=len(query),
+            available_source_count=len(selected_chunks),
+        )
+        return GroundedAnswer(
+            query=query,
+            answer=ABSTENTION_MESSAGE,
+            citations=(),
+            sources=(),
+            grounded=False,
+            generation_context=selected_chunks,
+            status="insufficient_evidence",
         )
 
     def _select_chunks(

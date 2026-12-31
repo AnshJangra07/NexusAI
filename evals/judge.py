@@ -5,6 +5,8 @@ import logging
 import os
 import time
 
+from copy import deepcopy
+
 from pathlib import Path
 from typing import Type
 
@@ -12,6 +14,7 @@ from deepeval.models import DeepEvalBaseLLM
 from dotenv import load_dotenv
 from groq import (
    Groq,
+   BadRequestError,
    RateLimitError,
    APIConnectionError,
    APITimeoutError,
@@ -25,6 +28,75 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT_DIR / ".env")
 
 logger = logging.getLogger(__name__)
+
+
+STRICT_SCHEMA_MODELS = {
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b",
+}
+
+
+def strict_response_schema(schema: dict) -> dict:
+   """Close Pydantic object schemas for Groq structured outputs.
+
+   Strict mode requires every property to be required, including properties
+   whose type permits null. Preserve types and constraints for final validation.
+   Do not silently turn arbitrary dictionaries into closed empty objects.
+   """
+   result = deepcopy(schema)
+
+   def visit(node: dict) -> None:
+      node.pop("default", None)
+      if "const" in node:
+         node["enum"] = [node.pop("const")]
+
+      if node.get("type") == "object" or "properties" in node:
+         properties = node.get("properties")
+         if not isinstance(properties, dict) or node.get(
+            "additionalProperties"
+         ) not in (None, False):
+            raise ValueError("Open-ended object is not supported in strict mode.")
+
+         node["additionalProperties"] = False
+         node["required"] = list(properties)
+         for child in properties.values():
+            visit(child)
+
+      for key in ("$defs", "definitions"):
+         for child in node.get(key, {}).values():
+            visit(child)
+
+      if isinstance(node.get("items"), dict):
+         visit(node["items"])
+
+      for key in ("anyOf", "oneOf", "allOf", "prefixItems"):
+         for child in node.get(key, []):
+            visit(child)
+
+   if result.get("type") != "object":
+      raise ValueError("Strict response schema must have an object at its root.")
+
+   visit(result)
+   return result
+
+
+def judge_response_format(model_name: str, schema: dict) -> dict:
+   if model_name in STRICT_SCHEMA_MODELS:
+      try:
+         normalized = strict_response_schema(schema)
+      except ValueError:
+         # Preserve legacy support for schemas that cannot be closed safely.
+         logger.warning("Judge schema is not compatible with strict mode; using JSON object mode.")
+      else:
+         return {
+            "type": "json_schema",
+            "json_schema": {
+               "name": "judge_response",
+               "strict": True,
+               "schema": normalized,
+            },
+         }
+   return {"type": "json_object"}
 
 
 class GroqJudge(DeepEvalBaseLLM):
@@ -125,23 +197,27 @@ class GroqJudge(DeepEvalBaseLLM):
    ):
 
       messages = []
+      response_format = None
 
       if schema is not None:
 
-         schema_json = json.dumps(
-               schema.model_json_schema(),
-               ensure_ascii=False,
-         )
+         raw_schema = schema.model_json_schema()
+         response_format = judge_response_format(self.model_name, raw_schema)
+         if response_format["type"] == "json_schema":
+            instruction = (
+               "Return only the JSON object matching the supplied response schema. "
+               "Do not include markdown fences or extra commentary."
+            )
+         else:
+            instruction = (
+               "Return only a valid JSON object matching this JSON schema. "
+               "Do not include markdown fences or extra commentary.\n"
+               + json.dumps(raw_schema, ensure_ascii=False)
+            )
 
          messages.append({
                "role": "system",
-               "content": (
-                  "Return only a valid JSON object "
-                  "matching this JSON schema. "
-                  "Do not include markdown fences "
-                  "or extra commentary.\n"
-                  f"{schema_json}"
-               ),
+               "content": instruction,
          })
 
       messages.append({
@@ -160,10 +236,8 @@ class GroqJudge(DeepEvalBaseLLM):
             self.reasoning_effort
          )
 
-      if schema is not None:
-         request["response_format"] = {
-               "type": "json_object"
-         }
+      if response_format is not None:
+         request["response_format"] = response_format
 
       for attempt in range(self.max_retries + 1):
 
@@ -205,9 +279,11 @@ class GroqJudge(DeepEvalBaseLLM):
                      or 0
                   )
 
-               content = (
-                  response.choices[0].message.content
-               )
+               choice = response.choices[0]
+               if getattr(choice, "finish_reason", None) == "length":
+                  raise ValueError("Judge response was truncated.")
+
+               content = choice.message.content
 
                if not content:
                   raise ValueError(
@@ -220,6 +296,19 @@ class GroqJudge(DeepEvalBaseLLM):
                   )
 
                return content
+
+         except BadRequestError as exc:
+               # Log the provider's error code, not prompts or generated text.
+               body = exc.body if isinstance(exc.body, dict) else {}
+               error = body.get("error", body)
+               code = error.get("code") if isinstance(error, dict) else None
+               logger.error(
+                  "Judge bad request: status=%s code=%s format=%s",
+                  exc.status_code, code,
+                  response_format["type"] if response_format else "text",
+               )
+               # An invalid request is not a transient rate limit.
+               raise
 
          except (
                RateLimitError,

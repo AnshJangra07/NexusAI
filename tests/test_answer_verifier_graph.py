@@ -23,7 +23,7 @@ def services(documents=None, *, generation_limit=24_000):
         if documents is None else documents
     )
     generation_provider = Mock()
-    generation_provider.generate.return_value = "Access expires after 30 days. [S1]"
+    generation_provider.generate_structured.return_value = '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}'
     generation = GroundedAnswerService(
         llm_provider=generation_provider,
         max_context_characters=generation_limit,
@@ -53,7 +53,7 @@ async def test_opt_in_verifier_does_not_change_answer():
     assert "answer_verification" not in baseline
     assert state["answer_verification"].status == "unsupported"
     assert state["generated_answer"] == baseline["generated_answer"]
-    assert provider.generate.call_count == 2
+    assert provider.generate_structured.call_count == 2
     judge.generate_structured.assert_called_once()
 
 
@@ -68,7 +68,7 @@ async def test_empty_context_skips_verifier_provider():
     state = await graph.ainvoke(INPUT)
     assert state["answer_verification"].status == "skipped"
     assert not state["generated_answer"].grounded
-    provider.generate.assert_not_called()
+    provider.generate_structured.assert_not_called()
     judge.generate_structured.assert_not_called()
 
 
@@ -93,7 +93,7 @@ async def test_verifier_only_receives_cited_context_after_optimizer():
     assert len(state["context_optimization"].result.chunks) == 1
     assert [item["citation_id"] for item in payload["sources"]] == ["S1"]
     assert "Never expose" not in json.dumps(payload)
-    provider.generate.assert_called_once()
+    provider.generate_structured.assert_called_once()
 
 
 @pytest.mark.asyncio
