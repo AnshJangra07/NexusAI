@@ -32,6 +32,7 @@ class RAGInput(TypedDict):
 class AgentState(RAGInput):
 
    query_analysis: NotRequired[QueryAnalysis]
+   execution_path: NotRequired[Literal["classic", "agentic"]]
    retrieval_queries: NotRequired[tuple[str, ...]]
    retrieval_plan_source: NotRequired[PlanSource]
    retrieval_result: NotRequired[RetrievalResult]

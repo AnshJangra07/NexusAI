@@ -2,6 +2,7 @@
 from typing import Protocol
 
 from backend.app.core.config import Settings, settings
+from backend.app.core.exceptions import ConfigurationError
 from backend.app.generation import GroundedAnswerService
 from backend.app.llms.base import BaseLLMProvider
 from backend.app.retrieval import RetrievalService
@@ -44,7 +45,10 @@ def get_rag_query_service(
     from backend.app.agents.query_refiner import QueryRefiner
 
     routing = config.rag_agentic_query_routing_enabled
+    if config.rag_workflow == "adaptive" and not routing:
+        raise ConfigurationError("Adaptive RAG requires query routing.")
     return AgenticRAGService(
+        workflow=config.rag_workflow,
         retrieval_service=retrieval_service,
         generation_service=generation,
         query_analyzer=QueryAnalyzer(llm_provider=llm_provider) if routing else None,

@@ -49,3 +49,25 @@ evals_backup_20261225_002202/
 
 .venv-tracking/
 mlflow_data/
+
+# Generated retrieval/generation outputs stay local; retain compact reference reports.
+evals/reports/*
+!evals/reports/.gitkeep
+!evals/reports/ann_benchmark_v1.json
+!evals/reports/retrieval_v3b_metrics.json
+!evals/reports/evidence_v3b_full.json
+!evals/reports/evidence_v4a_full.json
+!evals/reports/multisource_v1_metrics.json
+!evals/reports/multisource_v2_ann_metrics.json
+!evals/reports/multisource_candidate_30_metrics.json
+!evals/reports/retrieval_v3b_quality_gate.json
+!evals/reports/multisource_candidate_30_gate.json
+!evals/reports/multisource_classic_pilot_v3_full.summary.json
+!evals/reports/multisource_agentic_pilot_v3_full.summary.json
+!evals/reports/multisource_v3_correctness.json
+
+# Reproducible corpus downloads and historical raw candidate pools.
+evals/data/multisource_v1/archives/
+evals/baselines/candidate_pool_v1.json
+evals/baselines/reranking_v1.json
+evals/baselines/retrieval_v1_results.jsonl

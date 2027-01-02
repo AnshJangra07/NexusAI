@@ -307,7 +307,7 @@ class Settings(BaseSettings):
 
     # ===========================================================
     # RAG orchestration. Classic remains the production default.
-    rag_workflow: Literal["classic", "agentic"] = "classic"
+    rag_workflow: Literal["classic", "agentic", "adaptive"] = "classic"
     rag_langsmith_enabled: bool = False
     rag_langsmith_project: str = "nexusai"
     langsmith_api_key: SecretStr | None = None

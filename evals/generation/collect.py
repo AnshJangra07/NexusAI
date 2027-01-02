@@ -264,7 +264,7 @@ async def collect_rows(service, provider, questions, config, checkpoint):
 
 def summarize(rows):
     ok = [row for row in rows if row["status"] == "ok"]
-    return {
+    summary = {
         "questions": len(rows),
         "answerable_questions": sum(row["answerable"] for row in rows),
         "unanswerable_questions": sum(not row["answerable"] for row in rows),
@@ -286,6 +286,13 @@ def summarize(rows):
             row["latency_excluding_throttle_ms"] for row in rows
         ),
     }
+
+    if rows and rows[0]["workflow"] == "adaptive":
+        summary["execution_paths"] = {
+            name: sum(row["diagnostics"].get("execution_path") == name for row in ok)
+            for name in ("classic", "agentic")
+        }
+    return summary
 
 
 async def run(args):
@@ -359,7 +366,7 @@ async def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workflow", choices=["classic", "agentic"], required=True)
+    parser.add_argument("--workflow", choices=["classic", "agentic", "adaptive"], required=True)
     parser.add_argument("--dataset", type=Path, default=DATASET_PATH)
     parser.add_argument("--answerable-limit", type=int, default=2)
     parser.add_argument("--unanswerable-limit", type=int, default=1)

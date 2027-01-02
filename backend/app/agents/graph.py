@@ -25,10 +25,14 @@ def build_rag_graph(
     query_refiner: QueryRefiner | None = None,
     context_optimizer: ContextOptimizer | None = None,
     answer_verifier: AnswerVerifier | None = None,
+    adaptive: bool = False,
 ):
     """Compile a scoped LangGraph; the optional suffix is assembled once."""
     if answer_verifier is not None and generation_service is None:
         raise ValueError("Answer verification requires a generation service.")
+
+    if adaptive and (query_analyzer is None or generation_service is None):
+        raise ValueError("Adaptive RAG requires routing and generation.")
 
     async def analyze(state: AgentState) -> dict:
         query, k = retrieval_service.validate_request(query=state["query"], k=state["k"])
@@ -54,11 +58,20 @@ def build_rag_graph(
     async def retrieve(state: AgentState) -> dict:
         queries = state.get("retrieval_queries", (state["query"],))
         result = await search(state, queries[1:])
-        return {
+        updates = {
             "retrieval_result": result, "retry_attempts": 0,
             "retry_status": "disabled" if query_refiner is None else
                 "not_needed" if result.has_context else "pending",
         }
+        if adaptive:
+            analysis = state["query_analysis"]
+            # Only a positive router decision with retrieved context takes the
+            # fast path. Failed routing or empty retrieval keeps the full path.
+            updates["execution_path"] = (
+                "classic" if analysis.route == "direct" and analysis.source == "llm"
+                and result.has_context else "agentic"
+            )
+        return updates
 
     async def retry_retrieval(state: AgentState) -> dict:
         if query_refiner is None:
@@ -126,7 +139,8 @@ def build_rag_graph(
     )
     builder.add_edge("plan_retrieval", "retrieve")
 
-    # Optional stages run in the same order regardless of whether retry ran.
+    # Keep the configured Agentic suffix intact; Adaptive can skip it for
+    # direct questions and use the same raw-context generation as Classic.
     suffix = [
         (name, node)
         for enabled, name, node in (
@@ -140,19 +154,31 @@ def build_rag_graph(
         builder.add_node(name, node)
     terminal_path = [name for name, _ in suffix] + [END]
     for source, target in zip(terminal_path, terminal_path[1:], strict=False):
-        builder.add_edge(source, target)
+        if adaptive and source == "generate" and target == "verify_answer":
+            builder.add_conditional_edges(
+                source,
+                lambda state: state["execution_path"],
+                {"classic": END, "agentic": target},
+            )
+        else:
+            builder.add_edge(source, target)
 
     next_node = terminal_path[0]
-    if query_refiner is None:
-        builder.add_edge("retrieve", next_node)
-    else:
+    paths = {"continue": next_node}
+    if adaptive:
+        paths["fast"] = "generate"
+    if query_refiner is not None:
         builder.add_node("retry_retrieval", retry_retrieval)
-        builder.add_conditional_edges(
-            "retrieve",
-            lambda state: "retry" if (
-                not state["retrieval_result"].has_context and state.get("retry_attempts", 0) == 0
-            ) else "continue",
-            {"retry": "retry_retrieval", "continue": next_node},
-        )
         builder.add_edge("retry_retrieval", next_node)
+        paths["retry"] = "retry_retrieval"
+
+    def after_retrieval(state: AgentState) -> str:
+        if query_refiner is not None and not state["retrieval_result"].has_context:
+            return "retry"
+        return "fast" if state.get("execution_path") == "classic" else "continue"
+
+    if adaptive or query_refiner is not None:
+        builder.add_conditional_edges("retrieve", after_retrieval, paths)
+    else:
+        builder.add_edge("retrieve", next_node)
     return builder.compile()

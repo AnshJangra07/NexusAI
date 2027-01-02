@@ -1,4 +1,5 @@
 from time import perf_counter
+from typing import Literal
 
 from backend.app.agents.answer_verifier import AnswerVerifier
 from backend.app.agents.context_optimizer import ContextOptimizer
@@ -31,9 +32,12 @@ class AgenticRAGService:
       query_refiner: QueryRefiner | None = None,
       context_optimizer: ContextOptimizer | None = None,
       answer_verifier: AnswerVerifier | None = None,
+      workflow: Literal["agentic", "adaptive"] = "agentic",
    ) -> None:
 
+      self.workflow = workflow
       self.graph = build_rag_graph(
+         adaptive=workflow == "adaptive",
          retrieval_service=retrieval_service,
          generation_service=generation_service,
          query_analyzer=query_analyzer,
@@ -61,7 +65,7 @@ class AgenticRAGService:
          "document_id": document_id,
       }
 
-      async with rag_trace("agentic_rag") as config:
+      async with rag_trace(f"{self.workflow}_rag") as config:
          final_state = await self.graph.ainvoke(
             initial_state, config=config,
          )
@@ -74,11 +78,12 @@ class AgenticRAGService:
       verification = final_state.get("answer_verification")
 
       logger.info(
-         "agentic_rag_query_completed",
+         f"{self.workflow}_rag_query_completed",
          query_length=len(retrieval_result.query),
          latency_ms=round((perf_counter() - started) * 1000, 2),
          route=analysis.route,
          route_source=analysis.source,
+         execution_path=final_state.get("execution_path", "agentic"),
          plan_source=final_state.get("retrieval_plan_source"),
          planned_query_count=len(final_state.get("retrieval_queries", (retrieval_result.query,))),
          retry_attempts=final_state.get("retry_attempts", 0),
@@ -109,8 +114,10 @@ class AgenticRAGService:
       generated_answer = final_state["generated_answer"]
 
       return make_rag_result(
-         retrieval_result, generated_answer, workflow="agentic",
+         retrieval_result, generated_answer, workflow=self.workflow,
          diagnostics={
+            **({"execution_path": final_state["execution_path"]}
+               if self.workflow == "adaptive" else {}),
             "route": final_state["query_analysis"].route,
             "route_source": final_state["query_analysis"].source,
             "plan_source": final_state.get("retrieval_plan_source"),

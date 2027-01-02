@@ -9,7 +9,7 @@ from backend.app.auth import create_access_token
 from backend.app.core.config import settings
 
 
-@pytest.mark.parametrize("workflow", ["classic", "agentic"])
+@pytest.mark.parametrize("workflow", ["classic", "agentic", "adaptive"])
 def test_rag_endpoint_workflow_preserves_scope_and_response(
     workflow, client, app, monkeypatch, in_memory_vector_store, fake_embedding_provider
 ):
@@ -83,12 +83,12 @@ def test_rag_endpoint_workflow_preserves_scope_and_response(
         provider.generate_structured.assert_called_once()
     else:
         provider.generate.assert_called_once()
-        assert provider.generate_structured.call_count == 2
+        assert provider.generate_structured.call_count == (2 if workflow == "agentic" else 1)
     for invocation in provider.generate_structured.call_args_list:
         assert "90 days" not in invocation.kwargs["user_prompt"]
 
 
-@pytest.mark.parametrize("workflow", ["classic", "agentic"])
+@pytest.mark.parametrize("workflow", ["classic", "agentic", "adaptive"])
 def test_rag_endpoint_requires_auth_before_store_access(workflow, client, monkeypatch):
     monkeypatch.setattr(settings, "rag_workflow", workflow)
     store_factory = Mock()

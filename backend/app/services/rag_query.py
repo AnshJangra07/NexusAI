@@ -19,7 +19,7 @@ logger = get_logger(__name__)
 class RAGExecutionTrace:
     """Internal evaluation data; not serialized by the public API endpoint."""
 
-    workflow: Literal["classic", "agentic"]
+    workflow: Literal["classic", "agentic", "adaptive"]
     retrieved_chunks: tuple[RetrievedChunk, ...]
     generation_context: tuple[RetrievedChunk, ...]
     diagnostics: dict[str, Any] = field(default_factory=dict)
@@ -50,7 +50,7 @@ def make_rag_result(
     retrieval: RetrievalResult,
     generation: GroundedAnswer,
     *,
-    workflow: Literal["classic", "agentic"],
+    workflow: Literal["classic", "agentic", "adaptive"],
     diagnostics: dict[str, Any] | None = None,
 ) -> RAGQueryResult:
     """One REST/evaluation result mapping for both orchestration strategies."""

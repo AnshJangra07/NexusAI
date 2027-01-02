@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 SCOPE = "nexusai.rag"
 # Only code-defined names are exported, never dynamically supplied run names.
 STEP_NAMES = {
-    "classic_rag", "agentic_rag", "observability_smoke", "analyze",
+    "classic_rag", "agentic_rag", "adaptive_rag", "observability_smoke", "analyze",
     "plan_retrieval", "retrieve", "retry_retrieval", "optimize_context",
     "assess_evidence", "generate", "verify_answer", "query_analysis",
     "query_decomposition", "query_refinement", "evidence_assessment",
@@ -147,7 +147,7 @@ def _emit(tracer, rows, calls, *, workflow=None):
     parent = emit(
         trace_name, None, workflow["start_ns"], workflow["end_ns"],
         workflow["error"],
-        {"langfuse.observation.type": "agent" if trace_name == "agentic_rag" else "chain"},
+        {"langfuse.observation.type": "agent" if trace_name in {"agentic_rag", "adaptive_rag"} else "chain"},
     )
     # Map the framework root to the measured workflow span, preventing duplicates.
     if root is not None:
