@@ -41,7 +41,7 @@ def build_retrieval_result() -> RetrievalResult:
 
 class InvalidCitationLLMProvider:
     def generate_structured(self, **kwargs) -> str:
-        return '{"status":"answered","answer":"The recommendation is in the source [S99].","citations":["S99"]}'
+        return '{"status":"answered","blocks":[{"text":"The recommendation is in the source.","citations":["S99"]}]}'
 
 
 @pytest.mark.asyncio

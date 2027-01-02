@@ -86,7 +86,10 @@ class FakeLLMProvider:
             return answer
         # Existing endpoint fixtures keep specifying plain cited answer text.
         citations = list(dict.fromkeys(re.findall(r"S\d+", answer)))
-        return json.dumps({"status": "answered", "answer": answer, "citations": citations})
+        text = re.sub(r"\s*\[\s*(?:S\d+\s*,\s*)*S\d+\s*\]", "", answer)
+        return json.dumps({"status": "answered", "blocks": [
+            {"text": text, "citations": citations}
+        ]})
 
 
 class InMemoryVectorStore:

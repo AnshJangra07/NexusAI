@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from backend.app.core.exceptions import (
     AppError,
     GenerationError,
+    LLMProviderError,
 )
 from backend.app.core.logging import get_logger
 from backend.app.generation.prompts import (
@@ -26,7 +27,6 @@ from backend.app.retrieval.context import (
 logger = get_logger(__name__)
 
 CITATION_GROUP_PATTERN = re.compile(r"\[\s*((?:S\d+\s*,\s*)*S\d+)\s*\]")
-
 CITATION_ID_PATTERN = re.compile(r"S\d+")
 
 
@@ -38,14 +38,22 @@ ABSTENTION_MESSAGE = (
 )
 
 
+class AnswerBlock(BaseModel):
+    """A claim or short answer point with its own source IDs."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    text: str
+    citations: list[str]
+
+
 class GenerationResponse(BaseModel):
     """Wire contract for the model, not the public REST response."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
     status: AnswerStatus
-    answer: str
-    citations: list[str]
+    blocks: list[AnswerBlock]
 
 
 class LLMProviderProtocol(Protocol):
@@ -138,68 +146,20 @@ class GroundedAnswerService:
             context=context,
         )
 
-        try:
-            response = await self.chain.ainvoke({"user_prompt": user_prompt})
-        except (ValidationError, TypeError, ValueError):
-            raise GenerationError(
-                message="The language model returned an invalid structured answer."
-            ) from None
-        except AppError:
-            raise
-        except Exception as exc:
-            logger.error(
-                "grounded_answer_generation_failed",
-                query_length=len(retrieval_result.query),
-                source_count=len(selected_chunks),
-                error_type=type(exc).__name__,
-            )
-
-            raise GenerationError(
-                details={
-                    "error_type": type(exc).__name__,
-                    "source_count": len(selected_chunks),
-                }
-            ) from None
+        response = await self._generate_response(user_prompt, retrieval_result, selected_chunks)
 
         # An abstention is an explicit model decision, not a fallback for a
         # malformed answer or missing citations. Never expose model text as
         # uncited factual content in the abstention branch.
         if response.status == "insufficient_evidence":
-            if response.answer.strip() or response.citations:
+            if response.blocks:
                 raise GenerationError(
-                    message="An insufficient-evidence response must have empty answer and citations."
+                    message="An insufficient-evidence response must have empty blocks."
                 )
             return self._abstain(retrieval_result.query, selected_chunks)
 
-        answer = self._normalize_answer(response.answer)
-        citation_ids = self._extract_citations(answer)
         available_sources = {chunk.citation_id: chunk for chunk in selected_chunks}
-
-        invalid_citations = sorted(
-            (set(citation_ids) | set(response.citations)) - available_sources.keys()
-        )
-        if invalid_citations:
-            raise GenerationError(
-                message="The language model returned one or more unsupported citations.",
-                details={
-                    "invalid_citations": invalid_citations,
-                    "available_citations": sorted(available_sources.keys()),
-                },
-            )
-
-        if not citation_ids:
-            raise GenerationError(
-                message="The language model returned an answer without source citations.",
-                details={"available_citations": sorted(available_sources.keys())},
-            )
-
-        if (
-            len(response.citations) != len(set(response.citations))
-            or set(response.citations) != set(citation_ids)
-        ):
-            raise GenerationError(
-                message="The language model returned inconsistent inline and declared citations."
-            )
+        answer, citation_ids = self._render_blocks(response.blocks, available_sources)
 
         if response.status == "partial":
             # Explicitly show the limitation in the existing answer-only API
@@ -316,28 +276,73 @@ class GroundedAnswerService:
 
         return normalized_answer
 
-    @staticmethod
-    def _extract_citations(answer: str) -> list[str]:
-        """
-        Extract individual and grouped citation IDs.
+    @classmethod
+    def _render_blocks(
+        cls, blocks: list[AnswerBlock], available_sources: dict[str, RetrievedChunk]
+    ) -> tuple[str, list[str]]:
+        """Validate source IDs and render citations exactly once per answer block."""
+        if not blocks:
+            raise GenerationError(message="The language model returned no answer blocks.")
 
-        Supported examples:
-        [S1]
-        [S1, S2]
-        [S1, S2, S3]
-        """
+        rendered: list[str] = []
+        citation_ids: list[str] = []
+        for block in blocks:
+            text = " ".join(cls._normalize_answer(block.text).splitlines())
+            if CITATION_GROUP_PATTERN.search(text):
+                raise GenerationError(message="Answer block text must not contain inline citations.")
+            if not block.citations:
+                raise GenerationError(
+                    message="The language model returned an answer block without source citations."
+                )
+            if len(block.citations) != len(set(block.citations)):
+                raise GenerationError(message="The language model returned duplicate block citations.")
+            invalid = sorted(set(block.citations) - available_sources.keys())
+            if invalid:
+                raise GenerationError(
+                    message="The language model returned one or more unsupported citations.",
+                    details={"invalid_citations": invalid,
+                             "available_citations": sorted(available_sources)},
+                )
+            citation_ids.extend(block.citations)
+            rendered.append(f"{text} " + " ".join(f"[{cid}]" for cid in block.citations))
 
-        citations: list[str] = []
-        seen: set[str] = set()
+        return "\n\n".join(rendered), list(dict.fromkeys(citation_ids))
 
-        for citation_group in CITATION_GROUP_PATTERN.findall(answer):
-            citation_ids = CITATION_ID_PATTERN.findall(citation_group)
+    async def _generate_response(
+        self, user_prompt: str, retrieval_result: RetrievalResult,
+        selected_chunks: tuple[RetrievedChunk, ...],
+    ) -> GenerationResponse:
+        # Retry only malformed structured responses, not arbitrary HTTP 400s
+        # or provider outages. At this layer eval pacing counts both calls.
+        for attempt in range(2):
+            try:
+                return await self.chain.ainvoke({"user_prompt": user_prompt})
+            except LLMProviderError as exc:
+                if not (
+                    exc.details.get("provider") == "groq"
+                    and exc.details.get("status_code") == 400
+                    and exc.details.get("provider_error_code") == "json_validate_failed"
+                ):
+                    raise
+            except (ValidationError, TypeError, ValueError):
+                pass
+            except AppError:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "grounded_answer_generation_failed",
+                    query_length=len(retrieval_result.query),
+                    source_count=len(selected_chunks),
+                    error_type=type(exc).__name__,
+                )
+                raise GenerationError(
+                    details={"error_type": type(exc).__name__,
+                             "source_count": len(selected_chunks)}
+                ) from None
 
-            for citation_id in citation_ids:
-                if citation_id in seen:
-                    continue
+            if attempt == 0:
+                logger.warning("grounded_answer_structured_output_retry")
 
-                citations.append(citation_id)
-                seen.add(citation_id)
-
-        return citations
+        raise GenerationError(
+            message="The language model returned an invalid structured answer after retry."
+        )

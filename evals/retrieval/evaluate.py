@@ -18,6 +18,7 @@ from evals.retrieval.metrics import (
 
 
 from evals.thresholds import METRIC_CONTRACT, POLICY_PATH, load_policy
+from evals.corpus import active_corpus
 
 
 REPORTS_DIR = (
@@ -152,7 +153,11 @@ def run_evaluation(input_path: Path, output_path: Path, policy_path: Path = POLI
    ]
 
    report = {
-      "dataset": "EnterpriseRAG-Bench Confluence subset",
+      "dataset": (
+         "EnterpriseRAG-Bench multisource v1"
+         if active_corpus()
+         else "EnterpriseRAG-Bench Confluence subset"
+      ),
       "metric_contract": METRIC_CONTRACT,
       "input_sha256": input_hash,
       "diagnostic_policy_sha256": hashlib.sha256(policy_path.read_bytes()).hexdigest(),

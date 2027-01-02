@@ -1,0 +1,1 @@
+{"question_id": "qst_0086", "metric": "classic:faithfulness", "status": "failed", "score": null, "error_type": "BadRequestError", "usage": {"requests": 3, "prompt_tokens": 4287, "completion_tokens": 1327, "reasoning_tokens": 124, "total_tokens": 5614}, "evaluation_latency_ms": 120793.4228999993, "fingerprint": "c75ebf35c02a7f97726fff503890665f272c943b1c8f44b08e0cfe80c2a9821e"}

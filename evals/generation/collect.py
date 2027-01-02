@@ -114,7 +114,8 @@ def build_config(config, *, dataset, seed, top_k, interval, collection_name):
         for name, value in config.model_dump().items()
         if name.startswith(names)
         or name in {"llm_provider", "vector_store_provider", "qdrant_retrieval_mode",
-                    "qdrant_hybrid_prefetch_k"}
+                    "qdrant_hybrid_prefetch_k","qdrant_hnsw_ef",
+                    "qdrant_exact_search"}
     }
     paths = [
         path

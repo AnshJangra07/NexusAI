@@ -23,7 +23,7 @@ def services(documents=None, *, generation_limit=24_000):
         if documents is None else documents
     )
     generation_provider = Mock()
-    generation_provider.generate_structured.return_value = '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}'
+    generation_provider.generate_structured.return_value = '{"status":"answered","blocks":[{"text":"Access expires after 30 days.","citations":["S1"]}]}'
     generation = GroundedAnswerService(
         llm_provider=generation_provider,
         max_context_characters=generation_limit,

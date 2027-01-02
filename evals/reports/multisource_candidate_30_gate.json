@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": [
+    {
+      "type": "minimum",
+      "metric": "Recall@5",
+      "actual": 0.8653558052434457,
+      "threshold": 0.85,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "Recall@10",
+      "actual": 0.922003745318352,
+      "threshold": 0.92,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "Hit@5",
+      "actual": 0.9213483146067416,
+      "threshold": 0.92,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "Hit@10",
+      "actual": 0.9438202247191011,
+      "threshold": 0.95,
+      "passed": false,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "MRR@10",
+      "actual": 0.8501694310683074,
+      "threshold": 0.82,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "minimum",
+      "metric": "nDCG@10",
+      "actual": 0.8475298890290364,
+      "threshold": 0.82,
+      "passed": true,
+      "blocking": true
+    },
+    {
+      "type": "target",
+      "metric": "Recall@5",
+      "actual": 0.8653558052434457,
+      "threshold": 0.9,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "Recall@10",
+      "actual": 0.922003745318352,
+      "threshold": 0.95,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "Hit@5",
+      "actual": 0.9213483146067416,
+      "threshold": 0.95,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "Hit@10",
+      "actual": 0.9438202247191011,
+      "threshold": 0.98,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "MRR@10",
+      "actual": 0.8501694310683074,
+      "threshold": 0.9,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "target",
+      "metric": "nDCG@10",
+      "actual": 0.8475298890290364,
+      "threshold": 0.9,
+      "passed": false,
+      "blocking": false
+    },
+    {
+      "type": "latency",
+      "metric": "p95_ms",
+      "actual": 2682.666099994094,
+      "threshold": 3000,
+      "passed": true,
+      "blocking": false
+    }
+  ],
+  "questions_evaluated": 178,
+  "dataset_fingerprint": "cc0a97f038479234e44c68de6cb8c276a815199f0ab94b2d12f02d075bc36c17",
+  "metric_contract": "document-id-retrieval-v1",
+  "report_sha256": "b7896d6ef06200045c2b1a0b27dd43f156596423403328630e2ab1a8b0b840eb",
+  "results_sha256": "0f71dd9b1fd21364c3b678c4b435b86973ff0810b4038deb9db79219e47fc0f9",
+  "legacy_report_without_input_hash": false,
+  "baseline_report_sha256": null,
+  "metrics": {
+    "Recall@5": 0.8653558052434457,
+    "Recall@10": 0.922003745318352,
+    "Precision@5": 0.24157303370786518,
+    "Precision@10": 0.13764044943820225,
+    "Hit@5": 0.9213483146067416,
+    "Hit@10": 0.9438202247191011,
+    "MRR@10": 0.8501694310683074,
+    "nDCG@10": 0.8475298890290364
+  },
+  "latency_ms": {
+    "mean": 2382.1726960672954,
+    "p95": 2682.666099994094
+  },
+  "paired_question_changes": {},
+  "policy_sha256": "995f9e6369e80472421f3ace6d0ccaaff43a8507deaa9ae4690e3a077f586e1a"
+}

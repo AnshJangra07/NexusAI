@@ -131,6 +131,9 @@ class Settings(BaseSettings):
     # hybrid: native Qdrant dense + BM25 fusion on the new index.
     qdrant_retrieval_mode: Literal["legacy_dense", "hybrid_dense", "hybrid"] = "legacy_dense"
     qdrant_hybrid_prefetch_k: int = Field(default=50, ge=1, le=200)
+    # Server-only dense search controls. Local mode always scans exactly.
+    qdrant_hnsw_ef: int = Field(default=128, ge=1, le=4096)
+    qdrant_exact_search: bool = False
 
     # ========================================================
     # MySQL connection configuration.
@@ -284,6 +287,9 @@ class Settings(BaseSettings):
         ge=0.0,
         le=2.0,
     )
+    groq_llm_reasoning_effort: Literal[
+        "low", "medium", "high"
+    ] = "low"
 
     # ===========================================================
     # API configuration

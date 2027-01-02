@@ -183,6 +183,12 @@ class GroqLLMProvider(BaseLLMProvider):
         """Call Groq, retrying transient API and connection errors."""
 
         request_options = {}
+
+        if self.model_name.startswith("openai/gpt-oss-"):
+            request_options["reasoning_effort"] = (
+                settings.groq_llm_reasoning_effort
+            )
+
         if response_format is not None:
             request_options["response_format"] = response_format
 
@@ -206,6 +212,14 @@ class GroqLLMProvider(BaseLLMProvider):
                 )
             except APIError as exc:
                 status_code = self._safe_status_code(getattr(exc, "status_code", None))
+                body = getattr(exc, "body", None)
+                error = body.get("error", body) if isinstance(body, dict) else {}
+                # Retain only the recognized safe code, not generated text or prompts.
+                provider_error_code = (
+                    "json_validate_failed"
+                    if isinstance(error, dict) and error.get("code") == "json_validate_failed"
+                    else None
+                )
                 retryable = (
                     isinstance(exc, APIConnectionError) or status_code in RETRYABLE_STATUS_CODES
                 )
@@ -223,6 +237,7 @@ class GroqLLMProvider(BaseLLMProvider):
                             "provider": "groq",
                             "model": self.model_name,
                             "status_code": status_code,
+                            "provider_error_code": provider_error_code,
                             "error_type": type(exc).__name__,
                         },
                     ) from exc

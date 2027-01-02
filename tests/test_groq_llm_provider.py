@@ -1,13 +1,15 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import httpx
 import pytest
+from groq import BadRequestError
 from pydantic import SecretStr
 
 import backend.app.llms.factory as factory_module
 import backend.app.llms.groq_provider as groq_module
 from backend.app.core.config import settings
-from backend.app.core.exceptions import ConfigurationError
+from backend.app.core.exceptions import ConfigurationError, LLMProviderError
 from backend.app.llms.groq_provider import GroqLLMProvider
 
 
@@ -101,3 +103,22 @@ def test_factory_selects_groq(monkeypatch) -> None:
 
     assert provider is expected_provider
     provider_class.assert_called_once_with()
+
+
+def test_groq_schema_rejection_preserves_only_safe_code(monkeypatch) -> None:
+    client = Mock()
+    client.chat.completions.create.side_effect = BadRequestError(
+        "Bad structured response",
+        response=httpx.Response(400, request=httpx.Request("POST", "https://example.test")),
+        body={"error": {"code": "json_validate_failed", "failed_generation": "private content"}},
+    )
+    monkeypatch.setattr(groq_module, "Groq", Mock(return_value=client))
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("test-key"))
+    provider = GroqLLMProvider(model_name="openai/gpt-oss-120b")
+
+    with pytest.raises(LLMProviderError) as error:
+        provider.generate(system_prompt="system", user_prompt="user")
+    assert error.value.details["provider_error_code"] == "json_validate_failed"
+    assert error.value.details["status_code"] == 400
+    assert "private content" not in str(error.value.details)
+    client.chat.completions.create.assert_called_once()

@@ -28,7 +28,7 @@ def build_services(documents):
     llm_provider = Mock()
 
     llm_provider.generate_structured.return_value = (
-        '{"status":"answered","answer":"Contractor access expires after 30 days. [S1]","citations":["S1"]}'
+        '{"status":"answered","blocks":[{"text":"Contractor access expires after 30 days.","citations":["S1"]}]}'
     )
 
     retrieval_service = RetrievalService(

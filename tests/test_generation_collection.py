@@ -81,7 +81,7 @@ class GenerationCollectionTests(unittest.IsolatedAsyncioTestCase):
                      metadata={"document_id": "doc2", "chunk_id": "c2"}),
         ]
         self.llm = Mock()
-        self.llm.generate_structured.return_value = '{"status":"answered","answer":"A grounded response. [S1]","citations":["S1"]}'
+        self.llm.generate_structured.return_value = '{"status":"answered","blocks":[{"text":"A grounded response.","citations":["S1"]}]}'
         self.provider = PacedProvider(self.llm, 0)
 
     def build_service(self, workflow="classic", **overrides):
@@ -133,7 +133,7 @@ class GenerationCollectionTests(unittest.IsolatedAsyncioTestCase):
         service = self.build_service(
             "agentic", rag_agentic_context_max_characters=100
         )
-        self.llm.generate_structured.return_value = '{"status":"answered","answer":"A grounded response. [S2]","citations":["S2"]}'
+        self.llm.generate_structured.return_value = '{"status":"answered","blocks":[{"text":"A grounded response.","citations":["S2"]}]}'
         result = await service.answer(query="Test", k=2)
         self.assertEqual(result.execution_trace.workflow, "agentic")
         self.assertEqual(len(result.execution_trace.retrieved_chunks), 2)
@@ -142,7 +142,7 @@ class GenerationCollectionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.citations, ("S2",))
 
     async def test_generation_error_is_not_a_successful_abstention(self):
-        self.llm.generate_structured.return_value = '{"status":"answered","answer":"Uncited factual claim.","citations":[]}'
+        self.llm.generate_structured.return_value = '{"status":"answered","blocks":[{"text":"Uncited factual claim.","citations":[]}]}'
         row = await collect_question(
             self.build_service(), self.provider, question("q2", False), config(), "fp"
         )
@@ -153,7 +153,7 @@ class GenerationCollectionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(summarize([row])["ungrounded_responses"], 0)
 
     async def test_nonempty_context_abstention_is_successful_response(self):
-        self.llm.generate_structured.return_value = '{"status":"insufficient_evidence","answer":"","citations":[]}'
+        self.llm.generate_structured.return_value = '{"status":"insufficient_evidence","blocks":[]}'
         row = await collect_question(
             self.build_service(), self.provider, question("q2", False), config(), "fp"
         )
@@ -184,7 +184,7 @@ class GenerationCollectionTests(unittest.IsolatedAsyncioTestCase):
             service = self.build_service()
             questions = [question("q1"), question("q2")]
             self.llm.generate_structured.side_effect = [
-                '{"status":"answered","answer":"A grounded response. [S1]","citations":["S1"]}', LLMProviderError(details={"status_code": 429})
+                '{"status":"answered","blocks":[{"text":"A grounded response.","citations":["S1"]}]}', LLMProviderError(details={"status_code": 429})
             ]
             with self.assertRaises(LLMProviderError):
                 await collect_rows(service, self.provider, questions, cfg, checkpoint)

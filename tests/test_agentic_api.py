@@ -37,7 +37,7 @@ def test_rag_endpoint_workflow_preserves_scope_and_response(
     monkeypatch.setattr(routes, "get_vector_store", store_factory)
     provider = Mock()
     provider.generate.return_value = '{"route":"direct"}'
-    generated = '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}'
+    generated = '{"status":"answered","blocks":[{"text":"Access expires after 30 days.","citations":["S1"]}]}'
     verdict = (
         '{"findings":[{"block_id":"B1","verdict":"unsupported",'
         '"evidence_span_ids":["S1.P1"],"reason":"Deliberate diagnostic verdict."}]}'

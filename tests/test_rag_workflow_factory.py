@@ -18,7 +18,7 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
         ]
         self.retrieval = RetrievalService(vector_store=self.store)
         self.provider = Mock()
-        self.provider.generate_structured.return_value = '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}'
+        self.provider.generate_structured.return_value = '{"status":"answered","blocks":[{"text":"Access expires after 30 days.","citations":["S1"]}]}'
 
     def config(self, **overrides):
         return settings.model_copy(update={
@@ -111,7 +111,7 @@ class RAGWorkflowFactoryTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_verifier_is_independent_and_diagnostic(self):
         self.provider.generate_structured.side_effect = [
-            '{"status":"answered","answer":"Access expires after 30 days. [S1]","citations":["S1"]}',
+            '{"status":"answered","blocks":[{"text":"Access expires after 30 days.","citations":["S1"]}]}',
             '{"findings":[{"block_id":"B1","verdict":"unsupported",'
             '"evidence_span_ids":["S1.P1"],"reason":"Fixture verdict."}]}',
         ]

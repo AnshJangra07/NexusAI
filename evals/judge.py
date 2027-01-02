@@ -194,6 +194,8 @@ class GroqJudge(DeepEvalBaseLLM):
       self,
       prompt: str,
       schema: Type[BaseModel] | None = None,
+      *,
+      _force_json_object: bool = False,
    ):
 
       messages = []
@@ -202,7 +204,11 @@ class GroqJudge(DeepEvalBaseLLM):
       if schema is not None:
 
          raw_schema = schema.model_json_schema()
-         response_format = judge_response_format(self.model_name, raw_schema)
+         response_format = (
+            {"type": "json_object"}
+            if _force_json_object
+            else judge_response_format(self.model_name, raw_schema)
+         )
          if response_format["type"] == "json_schema":
             instruction = (
                "Return only the JSON object matching the supplied response schema. "
@@ -308,6 +314,21 @@ class GroqJudge(DeepEvalBaseLLM):
                   response_format["type"] if response_format else "text",
                )
                # An invalid request is not a transient rate limit.
+               if (
+                  code == "json_validate_failed"
+                  and schema is not None
+                  and response_format is not None
+                  and response_format["type"] == "json_schema"
+                  and not _force_json_object
+               ):
+                  logger.warning(
+                     "Strict schema failed. Retrying in JSON object mode."
+                  )
+                  return self.generate(
+                     prompt,
+                     schema,
+                     _force_json_object=True,
+                  )
                raise
 
          except (

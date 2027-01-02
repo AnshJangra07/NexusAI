@@ -3,6 +3,7 @@ from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
@@ -352,7 +353,9 @@ class QdrantVectorStore:
 
         try:
             self._check_active_index()
+            embedding_start = perf_counter()
             query_vector = self.embedding_provider.embed_query(cleaned_query)
+            embedding_ms = (perf_counter() - embedding_start) * 1000
 
             self._validate_vectors(
                 [query_vector],
@@ -362,38 +365,16 @@ class QdrantVectorStore:
 
             self._ensure_collection(len(query_vector))
 
-            # Authorization filters are applied before ranking.
-            filter_conditions = [
-                models.FieldCondition(
-                    key="metadata.organization_id",
-                    match=models.MatchValue(value=self.organization_id),
-                ),
-                models.FieldCondition(
-                    key="metadata.user_id",
-                    match=models.MatchValue(value=self.user_id),
-                ),
-                models.FieldCondition(
-                    key="metadata.knowledge_base_id",
-                    match=models.MatchValue(value=self.knowledge_base_id),
-                ),
-            ]
-
-            if document_id is not None:
-                filter_conditions.append(
-                    models.FieldCondition(
-                        key="metadata.document_id",
-                        match=models.MatchValue(value=document_id),
-                    )
-                )
-
-            search_filter = models.Filter(must=filter_conditions)
-
+            search_filter = self._build_search_filter(document_id)
+            search_start = perf_counter()
             response = self._search(
                 query=cleaned_query,
                 query_vector=query_vector,
                 search_filter=search_filter,
                 result_limit=result_limit,
             )
+
+            search_ms = (perf_counter() - search_start) * 1000
 
             results: list[Document] = []
 
@@ -438,9 +419,38 @@ class QdrantVectorStore:
             result_count=len(results),
             requested_results=result_limit,
             retrieval_mode=self.retrieval_mode,
+            embedding_ms=round(embedding_ms, 2),
+            search_ms=round(search_ms, 2),
         )
 
         return results
+
+    def _build_search_filter(self, document_id: str | None = None) -> models.Filter:
+        # Authorization filters are applied before ranking.
+        filter_conditions = [
+            models.FieldCondition(
+                key="metadata.organization_id",
+                match=models.MatchValue(value=self.organization_id),
+            ),
+            models.FieldCondition(
+                key="metadata.user_id",
+                match=models.MatchValue(value=self.user_id),
+            ),
+            models.FieldCondition(
+                key="metadata.knowledge_base_id",
+                match=models.MatchValue(value=self.knowledge_base_id),
+            ),
+        ]
+
+        if document_id is not None:
+            filter_conditions.append(
+                models.FieldCondition(
+                    key="metadata.document_id",
+                    match=models.MatchValue(value=document_id),
+                )
+            )
+
+        return models.Filter(must=filter_conditions)
 
     def _search(
         self,
@@ -457,6 +467,13 @@ class QdrantVectorStore:
             "with_payload": True,
         }
 
+        dense_params = (
+            models.SearchParams(
+                hnsw_ef=settings.qdrant_hnsw_ef, exact=settings.qdrant_exact_search,
+            )
+            if self._remote else None
+        )
+
         if self.retrieval_mode == "hybrid":
             sparse = get_sparse_embedding_provider().embed_query(query)
             if sparse.indices:
@@ -467,6 +484,7 @@ class QdrantVectorStore:
                         models.Prefetch(
                             query=query_vector,
                             using=DENSE_VECTOR,
+                            params=dense_params,
                             filter=search_filter,
                             limit=depth,
                         ),
@@ -482,8 +500,10 @@ class QdrantVectorStore:
 
         # Also handles queries containing no BM25 lexical terms.
         if self.uses_hybrid_collection:
-            return self._client.query_points(**common, query=query_vector, using=DENSE_VECTOR)
-        return self._client.query_points(**common, query=query_vector)
+            return self._client.query_points(
+                **common, query=query_vector, using=DENSE_VECTOR, search_params=dense_params,
+            )
+        return self._client.query_points(**common, query=query_vector, search_params=dense_params)
 
     def _check_active_index(self) -> None:
         # Once migrated, never inadvertently serve or mutate the stale legacy snapshot.
@@ -581,7 +601,9 @@ class QdrantVectorStore:
                             raise VectorStoreError(
                                 message="Hybrid index is not published. Complete offline migration."
                             )
-                        create_hybrid_collection(self._client, data_name, dimension)
+                        create_hybrid_collection(
+                            self._client, data_name, dimension, server=self._remote,
+                        )
                         publish_hybrid_collection(self._client, self.legacy_collection_name)
                     else:
                         self._client.create_collection(
