@@ -1,0 +1,97 @@
+# Separate, local-only demo stack. Does not mount existing benchmark volumes.
+name: nexusai-release
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: nexusai
+      MYSQL_USER: nexus
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.release}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env.release}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.1
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  api:
+    build: .
+    environment:
+      APP_ENVIRONMENT: development
+      AUTH_JWT_SECRET_KEY: ${AUTH_JWT_SECRET_KEY:?Set AUTH_JWT_SECRET_KEY in .env.release}
+      DATABASE_URL: mysql+asyncmy://nexus:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.release}@mysql:3306/nexusai
+      REDIS_URL: redis://redis:6379/0
+      CORS_ALLOWED_ORIGINS: '["http://localhost:3001","http://127.0.0.1:3001"]'
+      LLM_PROVIDER: groq
+      GROQ_API_KEY: ${GROQ_API_KEY:?Set GROQ_API_KEY in .env.release}
+      GROQ_LLM_MODEL: ${GROQ_LLM_MODEL:-openai/gpt-oss-120b}
+      GROQ_LLM_MAX_OUTPUT_TOKENS: "4096"
+      HF_TOKEN: ${HF_TOKEN:-}
+      EMBEDDING_PROVIDER: huggingface
+      EMBEDDING_MODEL_NAME: BAAI/bge-m3
+      EMBEDDING_DEVICE: cpu
+      EMBEDDING_BATCH_SIZE: "8"
+      CHUNK_SIZE: "1500"
+      CHUNK_OVERLAP: "200"
+      VECTOR_STORE_PROVIDER: qdrant
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_RETRIEVAL_MODE: hybrid
+      QDRANT_HNSW_EF: "128"
+      QDRANT_EXACT_SEARCH: "false"
+      RETRIEVAL_RERANKING_ENABLED: "true"
+      RERANKER_MODEL_NAME: BAAI/bge-reranker-v2-m3
+      RERANKER_DEVICE: cpu
+      RERANKER_FP16: "false"
+      RERANKER_CANDIDATE_K: "30"
+      RETRIEVAL_TOP_K: "10"
+      RAG_WORKFLOW: ${RAG_WORKFLOW:-classic}
+    # Single replica: migrate once at startup, then serve the API.
+    command: ["/bin/sh", "-c", "alembic upgrade head && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - hf_cache:/home/nexus/.cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5).close()"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 60s
+
+  frontend:
+    build:
+      context: frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3000"
+
+volumes:
+  mysql_data:
+  qdrant_data:
+  hf_cache:

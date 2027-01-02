@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !.env.docker.example
+!.env.release.example
 !frontend/.env.example
 
 # Python
