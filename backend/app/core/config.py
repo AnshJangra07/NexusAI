@@ -311,6 +311,11 @@ class Settings(BaseSettings):
     rag_langsmith_enabled: bool = False
     rag_langsmith_project: str = "nexusai"
     langsmith_api_key: SecretStr | None = None
+    # Langfuse is optional and exports operational metadata only.
+    rag_langfuse_enabled: bool = False
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_base_url: str = "https://cloud.langfuse.com"
     rag_generation_max_context_characters: int = Field(default=24_000, ge=1, le=200_000)
     rag_agentic_query_routing_enabled: bool = True
     rag_agentic_context_optimizer_enabled: bool = True

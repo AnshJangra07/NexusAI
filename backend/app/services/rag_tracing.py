@@ -1,11 +1,13 @@
-"""Opt-in, metadata-only LangSmith traces; never export source text or prompts."""
+"""Opt-in metadata-only tracing for both RAG workflows."""
 import asyncio
 from contextlib import asynccontextmanager
 from functools import lru_cache
+from time import time_ns
 
 from langchain_core.tracers.context import collect_runs
 from langsmith import Client, tracing_context
 
+from backend.app.core import langfuse_tracing
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 
@@ -42,22 +44,50 @@ def _publish(rows, api_key: str, project: str) -> None:
 
 
 @asynccontextmanager
-async def rag_trace():
+async def rag_trace(workflow: str | None = None):
     # Disable automatic payload tracing, even when LANGSMITH_TRACING is set;
     # this workflow exports explicit metadata only after an opt-in.
     with tracing_context(enabled=False):
-        if not settings.rag_langsmith_enabled or not settings.langsmith_api_key:
-            yield
+        langsmith_enabled = bool(settings.rag_langsmith_enabled and settings.langsmith_api_key)
+        langfuse_enabled = langfuse_tracing.enabled()
+        config = {"run_name": workflow} if workflow else {}
+        if not (langsmith_enabled or langfuse_enabled):
+            yield config
             return
-        with collect_runs() as collector:
+        with (
+            collect_runs() as collector,
+            langfuse_tracing.capture_groq_calls(langfuse_enabled) as calls,
+        ):
+            # Explicit callbacks retain the graph root and node runs even when
+            # implicit callback contexts do not propagate across async tasks.
+            if workflow:
+                config["callbacks"] = [collector]
+            start = time_ns()
+            failed = False
             try:
-                yield
+                yield config
+            except BaseException:
+                failed = True
+                raise
             finally:
+                end = max(start, time_ns())
                 try:
                     rows = list(_trace_rows(collector.traced_runs))
-                    await asyncio.to_thread(
-                        _publish, rows, settings.langsmith_api_key.get_secret_value(),
-                        settings.rag_langsmith_project,
-                    )
+                    if langsmith_enabled:
+                        await asyncio.to_thread(
+                            _publish, rows, settings.langsmith_api_key.get_secret_value(),
+                            settings.rag_langsmith_project,
+                        )
+                    if langfuse_enabled:
+                        if workflow:
+                            await asyncio.to_thread(
+                                langfuse_tracing.publish, rows, calls,
+                                workflow={
+                                    "name": workflow, "start_ns": start,
+                                    "end_ns": end, "error": failed,
+                                },
+                            )
+                        else:
+                            await asyncio.to_thread(langfuse_tracing.publish, rows, calls)
                 except Exception as exc:
                     logger.warning("rag_trace_failed", error_type=type(exc).__name__)

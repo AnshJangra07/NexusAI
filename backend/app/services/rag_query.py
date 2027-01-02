@@ -107,10 +107,10 @@ class RAGQueryService:
     ) -> RAGQueryResult:
         """Answer one question using indexed document evidence."""
 
-        async with rag_trace():
+        async with rag_trace("classic_rag") as config:
             retrieval_result, generated_answer = await self.pipeline.ainvoke(
                 {"query": query, "k": k, "document_id": document_id},
-                config={"run_name": "classic_rag"},
+                config=config,
             )
 
         logger.info(

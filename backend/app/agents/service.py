@@ -61,9 +61,9 @@ class AgenticRAGService:
          "document_id": document_id,
       }
 
-      async with rag_trace():
+      async with rag_trace("agentic_rag") as config:
          final_state = await self.graph.ainvoke(
-            initial_state, config={"run_name": "agentic_rag"},
+            initial_state, config=config,
          )
 
       retrieval_result = final_state["retrieval_result"]

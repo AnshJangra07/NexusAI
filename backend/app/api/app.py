@@ -52,6 +52,7 @@ from backend.app.core.config import (
 from backend.app.core.exceptions import (
     AppError,
 )
+from backend.app.core.langfuse_tracing import shutdown as close_langfuse
 from backend.app.database.session import (
     close_database_connection,
 )
@@ -78,6 +79,7 @@ async def lifespan(
         yield
 
     finally:
+        await close_langfuse()
         await close_shared_resources()
 
         await close_rate_limiter()

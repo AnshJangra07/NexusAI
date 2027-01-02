@@ -12,6 +12,7 @@ from backend.app.core.exceptions import (
     ConfigurationError,
     LLMProviderError,
 )
+from backend.app.core.langfuse_tracing import trace_groq_call
 from backend.app.core.logging import get_logger
 from backend.app.llms.base import BaseLLMProvider
 
@@ -194,7 +195,9 @@ class GroqLLMProvider(BaseLLMProvider):
 
         for attempt in range(self.max_retries + 1):
             try:
-                return self.client.chat.completions.create(
+                return trace_groq_call(
+                    self.model_name,
+                    self.client.chat.completions.create,
                     model=self.model_name,
                     messages=[
                         {
